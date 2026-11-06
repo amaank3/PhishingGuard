@@ -1,0 +1,22 @@
+{
+  "source_file": "data/phishing_email.csv",
+  "note": "Metrics describe this dataset split only.",
+  "unique_emails_after_cleaning": 39145,
+  "train_rows": 31316,
+  "test_rows": 7829,
+  "class_counts": {
+    "legitimate": 17312,
+    "phishing_or_spam": 21833
+  },
+  "accuracy": 0.9969,
+  "precision_phishing": 0.9979,
+  "recall_phishing": 0.9966,
+  "f1_phishing": 0.9973,
+  "roc_auc": 0.9999,
+  "confusion_matrix": {
+    "true_legit_pred_legit": 3453,
+    "true_legit_pred_phish": 9,
+    "true_phish_pred_legit": 15,
+    "true_phish_pred_phish": 4352
+  }
+}

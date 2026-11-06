@@ -1,0 +1,78 @@
+:root { color-scheme: light; }
+.stApp {
+    background: radial-gradient(ellipse 100% 34% at 50% 0%, #e4edff 0%, #f7f9fd 56%, #f7f9fd 100%);
+    color: #172747;
+}
+.block-container { max-width: 860px; padding-top: 2.5rem; padding-bottom: 5rem; }
+#MainMenu, footer { visibility: hidden; }
+h1, h2, h3, p, label { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.pg-hero {
+    padding: 2.3rem 2.4rem 2.15rem;
+    background: linear-gradient(125deg, #122d67 0%, #244fc0 58%, #4975e4 100%);
+    border-radius: 22px;
+    box-shadow: 0 24px 52px rgba(32, 76, 165, 0.18);
+    margin-bottom: 1.4rem;
+    color: #fff;
+}
+.pg-eyebrow { font-size: 0.72rem; font-weight: 750; letter-spacing: 0.18em; color: #c9d9ff; }
+.pg-title { font-size: clamp(2.1rem, 5vw, 3.15rem); line-height: 1.1; font-weight: 800; letter-spacing: -0.045em; margin: 0.85rem 0 0.8rem; }
+.pg-description { max-width: 530px; font-size: 1rem; line-height: 1.55; color: #e2eaff; margin: 0; }
+.pg-section { margin-top: 1.7rem; margin-bottom: 0.8rem; }
+.pg-section-title { font-size: 1.15rem; font-weight: 750; color: #182d54; letter-spacing: -0.02em; }
+.pg-section-sub { color: #71819e; font-size: 0.87rem; padding-top: 0.22rem; }
+[data-testid="stForm"] {
+    background: #fff;
+    border: 1px solid #e1e8f4;
+    border-radius: 20px;
+    padding: 1.3rem 1.55rem 1.45rem;
+    box-shadow: 0 12px 32px rgba(24, 50, 95, 0.055);
+}
+[data-testid="stForm"] label p { font-weight: 650; color: #273b5f; }
+[data-testid="stForm"] [data-baseweb="input"] > div,
+[data-testid="stForm"] [data-baseweb="textarea"] > div {
+    background: #f9fbff;
+    border: 1px solid #dbe3ef;
+    border-radius: 11px;
+}
+[data-testid="stForm"] input, [data-testid="stForm"] textarea { color: #1f3153; }
+[data-testid="stFormSubmitButton"] button {
+    background: linear-gradient(95deg, #275ac9, #376de5) !important;
+    color: white !important;
+    border-radius: 11px !important;
+    border: none !important;
+    font-weight: 750 !important;
+    min-height: 3rem;
+    letter-spacing: 0.01em;
+}
+[data-testid="stFormSubmitButton"] button:hover { box-shadow: 0 8px 23px rgba(49, 94, 194, 0.22); }
+.pg-result {
+    margin-top: 0.55rem;
+    border: 1px solid #e1e8f4;
+    border-radius: 20px;
+    background: #fff;
+    padding: 1.65rem 1.8rem;
+    box-shadow: 0 12px 32px rgba(24, 50, 95, 0.055);
+}
+.pg-result-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.pg-result-label { color: #71819e; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; }
+.pg-decision { font-size: 1.8rem; font-weight: 800; letter-spacing: -0.03em; padding-top: 0.4rem; }
+.pg-risk { border-radius: 999px; font-size: 0.8rem; font-weight: 750; padding: 0.4rem 0.75rem; white-space: nowrap; }
+.pg-low { background: #e1f6ec; color: #146848; }
+.pg-medium { background: #fff0d4; color: #8b5a13; }
+.pg-high { background: #fce3e3; color: #a52c37; }
+.pg-score { display: flex; align-items: baseline; gap: 0.7rem; margin-top: 1.7rem; }
+.pg-number { font-size: 2.55rem; font-weight: 800; color: #15294d; letter-spacing: -0.06em; }
+.pg-number-label { color: #72819a; font-size: 0.88rem; }
+.pg-track { height: 10px; background: #edf2fa; border-radius: 999px; overflow: hidden; margin-top: 0.65rem; }
+.pg-bar { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #477ce7, #315bc7); }
+.pg-note { font-size: 0.78rem; color: #8793a7; margin-top: 0.65rem; }
+.pg-group-title { font-weight: 750; color: #1c3156; font-size: 0.98rem; margin-top: 1.6rem; margin-bottom: 0.7rem; }
+.pg-chip { display: inline-block; background: #eef3fc; border: 1px solid #dfebfc; color: #2e528f; border-radius: 8px; font-size: 0.81rem; font-weight: 600; margin: 0 0.45rem 0.45rem 0; padding: 0.48rem 0.72rem; }
+.pg-muted { color: #7b8ba5; font-size: 0.87rem; }
+.pg-footer { color: #7e8ca4; font-size: 0.79rem; text-align: center; padding-top: 1.5rem; }
+@media (max-width: 640px) {
+    .block-container { padding: 1.3rem 1rem 3rem; }
+    .pg-hero { padding: 1.7rem 1.5rem; }
+    .pg-result { padding: 1.4rem; }
+    .pg-score { display: block; }
+}
