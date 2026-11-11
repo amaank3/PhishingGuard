@@ -6,7 +6,7 @@ This software is licensed under the Apache License, Version 2.0 (see LICENSE).
 Third-party data
 ----------------
 
-PhishingGuard does not include any datasets. Its documented commands download
+PhishingGuard does not include any datasets. Its download command fetches
 three datasets from Kaggle. None of them is covered by the Apache License; each
 is licensed separately by its authors.
 
@@ -26,8 +26,8 @@ is licensed separately by its authors.
     AI Platform for Phishing Email Detection. arXiv.
     https://arxiv.org/abs/2405.11619
 
-2. "Phishing Email Detection" by Cyber Cop (subhajournal), an independent
-   test set:
+2. "Phishing Email Detection" by Cyber Cop (subhajournal), a second test
+   set:
 
     https://www.kaggle.com/datasets/subhajournal/phishingemails
 
@@ -35,8 +35,8 @@ is licensed separately by its authors.
 
     https://www.gnu.org/licenses/lgpl-3.0.html
 
-3. "Human-LLM generated phishing-legitimate emails" by Francesco Greco, an
-   independent test set that is also used as extra training data:
+3. "Human-LLM generated phishing-legitimate emails" by Francesco Greco, a
+   test set of LLM-written email that is also used as extra training data:
 
     https://www.kaggle.com/datasets/francescogreco97/human-llm-generated-phishing-legitimate-emails
 

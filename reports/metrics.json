@@ -1,22 +1,22 @@
 {
-  "source_file": "data/phishing_email.csv",
+  "source_file": "data/naser/CEAS_08.csv, data/naser/Enron.csv, data/naser/Ling.csv, data/naser/Nazario.csv, data/naser/Nigerian_Fraud.csv, data/naser/SpamAssasin.csv, data/llm/llm_external.csv",
   "note": "Metrics describe this dataset split only.",
-  "unique_emails_after_cleaning": 39145,
-  "train_rows": 31316,
-  "test_rows": 7829,
+  "unique_emails_after_cleaning": 84439,
+  "train_rows": 67551,
+  "test_rows": 16888,
   "class_counts": {
-    "legitimate": 17312,
-    "phishing_or_spam": 21833
+    "legitimate": 40593,
+    "phishing_or_spam": 43846
   },
-  "accuracy": 0.9969,
-  "precision_phishing": 0.9979,
-  "recall_phishing": 0.9966,
-  "f1_phishing": 0.9973,
-  "roc_auc": 0.9999,
+  "accuracy": 0.9895,
+  "precision_phishing": 0.9891,
+  "recall_phishing": 0.9908,
+  "f1_phishing": 0.9899,
+  "roc_auc": 0.9992,
   "confusion_matrix": {
-    "true_legit_pred_legit": 3453,
-    "true_legit_pred_phish": 9,
-    "true_phish_pred_legit": 15,
-    "true_phish_pred_phish": 4352
+    "true_legit_pred_legit": 8023,
+    "true_legit_pred_phish": 96,
+    "true_phish_pred_legit": 81,
+    "true_phish_pred_phish": 8688
   }
 }

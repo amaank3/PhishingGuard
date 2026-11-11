@@ -6,10 +6,10 @@ on how well it holds up on email it was not trained on.
 Datasets (not committed, download steps below):
 
 - [naserabdullahalam/phishing-email-dataset](https://www.kaggle.com/datasets/naserabdullahalam/phishing-email-dataset) — the training corpus
-- [subhajournal/phishingemails](https://www.kaggle.com/datasets/subhajournal/phishingemails) — a separate human-email dataset, used as an
-  independent test set
+- [subhajournal/phishingemails](https://www.kaggle.com/datasets/subhajournal/phishingemails) — a second human-email dataset, used as a
+  test set
 - [francescogreco97/human-llm-generated-phishing-legitimate-emails](https://www.kaggle.com/datasets/francescogreco97/human-llm-generated-phishing-legitimate-emails) — LLM-written
-  emails, used as a second independent test set
+  emails, used as an independent test set and as extra training data
 
 # Project Proposal
 
@@ -43,44 +43,40 @@ This creates a `.venv/` folder with the exact package versions recorded in `uv.l
 
 ## 3. Download the data
 
-The email data is not stored in this repository. Fetch the training corpus from Kaggle with:
+The email data is not stored in this repository. Fetch it from Kaggle with:
 
 ```bash
 uv run phishguard-download
+uv run python -m scripts.prep_llm_dataset     # writes data/llm/llm_external.csv
 ```
 
-This saves the [Phishing Email Dataset](https://www.kaggle.com/datasets/naserabdullahalam/phishing-email-dataset) into `data/`: about 260 MB in seven CSV files. No Kaggle account is needed, and files that are already there are skipped.
+The first command downloads all three datasets, about 320 MB. No Kaggle account is needed, and files that are already there are skipped. Each dataset goes into its own folder under `data/`:
 
-| File | Contents |
-|---|---|
-| `phishing_email.csv` | All six sources combined (about 82,500 emails), used for training |
-| `CEAS_08.csv`, `Enron.csv`, `Ling.csv`, `Nazario.csv`, `Nigerian_Fraud.csv`, `SpamAssasin.csv` | One source each, used by the leave-one-out comparison further down |
+| Folder | Dataset | Files | Used for |
+|---|---|---|---|
+| `data/naser/` | naserabdullahalam/phishing-email-dataset | `phishing_email.csv`: all six sources combined, about 82,500 emails. One file per source: `CEAS_08.csv`, `Enron.csv`, `Ling.csv`, `Nazario.csv`, `Nigerian_Fraud.csv`, `SpamAssasin.csv` | Training, and the leave-one-out comparison |
+| `data/subhajournal/` | subhajournal/phishingemails | `Phishing_Email.csv` | A second test set of human-written email |
+| `data/llm/` | francescogreco97/human-llm-generated-phishing-legitimate-emails | `llm-generated/` and `human-generated/`, each with `phishing.csv` and `legit.csv` | A test set of LLM-written email, and extra training data |
 
-To fetch a single file, add `--file`, for example `uv run phishguard-download --file CEAS_08.csv`.
+The second command turns the LLM-written emails into `data/llm/llm_external.csv`, which the training and evaluation commands can read.
 
-### The two independent test sets
+The separate folders matter. The training corpus `phishing_email.csv` and subhajournal's `Phishing_Email.csv` differ only by capital letters, and macOS and Windows treat those as the same file name. In one shared folder, one would overwrite the other.
 
-The generalization checks further down, and the recommended training command in step 4, use two more Kaggle datasets. Download them with the [Kaggle command-line tool](https://www.kaggle.com/docs/api), which needs a Kaggle account and an API token:
+To fetch one dataset, add `--dataset`, for example `uv run phishguard-download --dataset naser`. To fetch one file, add `--file`, for example `uv run phishguard-download --file CEAS_08.csv`.
 
-```bash
-kaggle datasets download -d subhajournal/phishingemails -p data/subhajournal/ --unzip
-kaggle datasets download -d francescogreco97/human-llm-generated-phishing-legitimate-emails -p data/ --unzip
-uv run python -m scripts.prep_llm_dataset        # writes data/llm_external.csv
-```
-
-Keep subhajournal in its own folder. Its file is named `Phishing_Email.csv`, and macOS and Windows treat that as the same name as the training corpus `phishing_email.csv`. Unpacked straight into `data/`, it would overwrite the corpus.
-
-The francescogreco97 download is the LLM-written set. It unpacks into `data/llm-generated/` and `data/human-generated/`, and `scripts.prep_llm_dataset` turns the LLM-written emails into `data/llm_external.csv`.
+If you downloaded the data before the folders were introduced, the files sit directly in `data/`. Move them into the folders above, or run the download command again.
 
 ## 4. Train the model
 
 ```bash
-uv run phishguard-train --data data/phishing_email.csv data/llm_external.csv
+uv run phishguard-train
 ```
 
-`--data` takes one or more CSVs and merges them before training. Training on the original corpus plus the LLM emails keeps the model from flagging normal LLM-written mail. Training on the corpus by itself still works (`--data data/phishing_email.csv`), but that model flags a lot of normal LLM-written mail as phishing. See [Cross-dataset generalization](#cross-dataset-generalization).
+This trains on the subject and body of every email in the six source files in `data/naser/`, plus the LLM-written emails in `data/llm/llm_external.csv`. Links in the body are kept. The LLM emails keep the model from flagging normal LLM-written mail; see [Cross-dataset generalization](#cross-dataset-generalization).
 
-To train on a different CSV, pass its path to `--data`. The loader finds the text and label columns by name, for example `text_combined` + `label`, `Email Text` + `Email Type`, or `subject` + `body` + `label`. If your CSV uses other names, pass them with `--text-column` and `--label-column`.
+The combined file `phishing_email.csv` is left out of training on purpose. Its text was cleaned before it was published: common words such as "the" and "your" and all punctuation are removed, and for most rows the sender, recipient and date are merged into the text. An email pasted into the app has had none of that done to it, so a model trained on the combined file reads pasted email less well.
+
+To train on other data, pass one or more CSVs with `--data`, for example `--data data/naser/phishing_email.csv`. Several files are merged before training. The loader finds the text and label columns by name, for example `text_combined` + `label`, `Email Text` + `Email Type`, or `subject` + `body` + `label`. If your CSV uses other names, pass them with `--text-column` and `--label-column`.
 
 Training holds out 20% of the emails as a test set, prints the results, and writes four files:
 
@@ -104,9 +100,9 @@ uv run streamlit run phishguard/app.py
 The app has two tabs:
 
 - **Analyze an email** scores a subject and message you paste in. It shows the verdict (Phishing or Legitimate), a Low, Medium, or High risk band, and the signals behind the result.
-- **Explore a dataset** runs the model over any CSV in `data/`. It shows how many emails were true positives, false negatives, false positives, and true negatives, how the risk bands line up with the true labels, and a list of the emails that you can filter and open one at a time.
+- **Explore a dataset** runs the model over any CSV in the `data/` folders. It shows how many emails were true positives, false negatives, false positives, and true negatives, how the risk bands line up with the true labels, and a list of the emails that you can filter and open one at a time.
 
-The explorer matches each email to the training data by its exact text. When you explore a file the model was trained on, it separates the held-out test emails from the training emails. Use the held-out results to judge the model, because it has already seen the correct answer for every training email. Emails it cannot match are shown as not in the training data. The same email in a different form does not match, and the app says so when nothing in a file matches.
+The explorer matches each email to the training data by its exact text. When you explore a file the model was trained on, it separates the held-out test emails from the training emails. Use the held-out results to judge the model, because it has already seen the correct answer for every training email. Emails it cannot match are listed as having no exact match in the training data. The same email in a different layout does not match, and the app says so.
 
 Or analyze an email from the command line:
 
@@ -134,19 +130,32 @@ uv lock --upgrade         # move to the newest allowed versions
 
 These commands update `pyproject.toml` and `uv.lock`. Commit both files together so everyone gets the same versions.
 
+# Results at a glance
+
+![How PhishingGuard performs](reports/performance_summary.png)
+
+`uv run python -m scripts.plot_performance` redraws this image from the files in `reports/`. The sections below explain each part. The top row is the model from step 4. The lower-left panel comes from the generalization experiment, which trains on the combined file `phishing_email.csv`.
+
 # Cross-dataset generalization
 
 The TF-IDF and logistic regression baseline scores very high on a held-out
 split of its own training data, which makes it look better than it is. To get a
-truer picture, the trained model is scored on a different set it never saw, made
-up of LLM-generated phishing and legitimate emails (ChatGPT and WormGPT).
+truer picture, a model trained on the corpus alone is scored on a different set
+it never saw, made up of LLM-generated phishing and legitimate emails (ChatGPT
+and WormGPT).
+
+The experiments in this section were run on the combined file
+`phishing_email.csv`, which is what the model was trained on before step 4 moved
+to subject and body. The model from step 4 has also already learned from the LLM
+emails. To reproduce the numbers below, retrain on the combined file alone
+first, and rerun step 4 afterwards to put the recommended model back:
 
 ```bash
-# 1. turn the LLM dataset into data/llm_external.csv
-uv run python -m scripts.prep_llm_dataset
+# 1. train on the combined file alone
+uv run phishguard-train --data data/naser/phishing_email.csv
 
-# 2. score the saved model on it, with training overlap removed
-uv run python -m phishguard.evaluate --data data/llm_external.csv --train-data data/phishing_email.csv
+# 2. score that model on the LLM emails, with training overlap removed
+uv run python -m phishguard.evaluate --data data/llm/llm_external.csv --train-data data/naser/phishing_email.csv
 ```
 
 Accuracy falls from about 0.99 on the in-distribution split to about 0.54 on the
@@ -163,19 +172,26 @@ model with extra word, character and signal features
 data but does not close the gap by itself. For this task the training data
 matters more than the features.
 
-## A conventional dataset transfers fine: subhajournal
+## A second human-email dataset: subhajournal
 
 To tell whether the drop is about LLM text or just about any new dataset, the
 baseline is also scored on subhajournal, a separate human-email set we agreed on
 at the start. A provenance check (`uv run python -m scripts.check_overlap --data
-data/subhajournal/Phishing_Email.csv`) finds only 8 of its 17,521 emails also appear in the
-training data, so it is effectively independent.
+data/subhajournal/Phishing_Email.csv`) finds only 8 of its 17,521 emails also
+appear in the training data as exact text.
+
+That figure understates the overlap. The same check also compares the emails on
+letters and digits only, ignoring spacing, capitals and punctuation. On that
+comparison 15,692 of the 17,521 emails (90%) match an email in the Enron,
+SpamAssasin or Ling source files, which are all part of the training corpus. So
+subhajournal is mostly the corpus's own emails in a different layout, and it is
+not an independent test.
 
 The baseline gets about 0.96 accuracy and 0.995 AUC on subhajournal, close to
-its own test split. So the model transfers fine to conventional independent
-email, and the collapse to 0.54 is specific to LLM-written mail, not new data in
-general. Adding the LLM emails to training costs a little here (subhajournal
-slips to about 0.94), a reasonable trade for fixing the LLM case.
+its own test split, which is what shared emails would produce. Adding the LLM
+emails to training costs a little here (subhajournal slips to about 0.94). The
+leave-one-out results below are the better guide to how the model does on
+human-written email it has not seen.
 
 ## Leave-one-out across the source datasets
 
@@ -217,20 +233,20 @@ trained on them alone.
 
 For the four bundle sources the transfer number is leave-one-out (train on the
 other five sources). For subhajournal, which isn't part of the bundle, it's the
-external test from above (train on the naser corpus, test on subhajournal). Every
-dataset is easy on its own terms, around 0.98 to 1.00, so the lower transfer
-numbers are mostly distribution shift rather than hard data. Enron is the
-clearest: 0.99 trained on itself, 0.84 when it has to transfer in from the other
-sources.
+external test from above (train on the naser corpus, test on subhajournal), and
+most of its emails are in that corpus. Every dataset is easy on its own terms,
+around 0.98 to 1.00, so the lower transfer numbers are mostly distribution shift
+rather than hard data. Enron is the clearest: 0.99 trained on itself, 0.84 when
+it has to transfer in from the other sources.
 
 # Data and Attribution
 
-This repository contains no datasets. The commands above download three datasets from Kaggle. Each keeps its own license, and none is covered by this project's license.
+This repository contains no datasets. The download command fetches three datasets from Kaggle. Each keeps its own license, and none is covered by this project's license.
 
 | Dataset | Used for | License |
 |---|---|---|
 | [Phishing Email Dataset](https://www.kaggle.com/datasets/naserabdullahalam/phishing-email-dataset) by Naser Abdullah Alam | Training corpus | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
-| [Phishing Email Detection](https://www.kaggle.com/datasets/subhajournal/phishingemails) by Cyber Cop (subhajournal) | Independent test set | [LGPL 3.0](https://www.gnu.org/licenses/lgpl-3.0.html) |
+| [Phishing Email Detection](https://www.kaggle.com/datasets/subhajournal/phishingemails) by Cyber Cop (subhajournal) | Second test set | [LGPL 3.0](https://www.gnu.org/licenses/lgpl-3.0.html) |
 | [Human-LLM generated phishing-legitimate emails](https://www.kaggle.com/datasets/francescogreco97/human-llm-generated-phishing-legitimate-emails) by Francesco Greco | Independent test set, and extra training data | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
 
 The Phishing Email Dataset combines emails from the Enron, Ling, CEAS, Nazario, Nigerian Fraud, and SpamAssassin collections. Its authors ask that work using it cite:

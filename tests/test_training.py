@@ -1,8 +1,9 @@
 import json
 
 import pandas as pd
+import pytest
 
-from phishguard.train import load_combined, train
+from phishguard.train import RECOMMENDED_DATA, load_combined, train
 
 
 def test_training_outputs(tmp_path):
@@ -43,3 +44,54 @@ def test_load_combined_merges_and_dedups(tmp_path):
     combined = load_combined([first, second])
     assert len(combined) == 11  # 12 rows minus the one duplicate text
     assert combined["text"].is_unique
+
+
+def write_source_file(path, subjects, label):
+    """A file laid out like the six source files of the naser corpus."""
+    pd.DataFrame({
+        "sender": [f"Sender Name <sender{n}@example.test>" for n in range(len(subjects))],
+        "receiver": "reader@example.test",
+        "date": "Tue, 05 Aug 2008 16:31:02 -0700",
+        "subject": subjects,
+        "body": [f"body of {subject} with a link http://example.test/{n}" for n, subject in enumerate(subjects)],
+        "label": label,
+        "urls": 1,
+    }).to_csv(path, index=False)
+    return path
+
+
+def test_load_combined_accepts_a_phishing_only_file_beside_a_mixed_one(tmp_path):
+    # Nazario and Nigerian_Fraud hold phishing only; they are usable once merged with the rest.
+    phishing_only = write_source_file(tmp_path / "phishing_only.csv", ["verify a", "verify b", "verify c"], 1)
+    legitimate = write_source_file(tmp_path / "legitimate.csv", ["notes a", "notes b", "notes c"], 0)
+
+    combined = load_combined([phishing_only, legitimate])
+
+    assert sorted(combined["label"].value_counts().to_dict().items()) == [(0, 3), (1, 3)]
+
+
+def test_load_combined_still_needs_both_kinds_of_email_overall(tmp_path):
+    first = write_source_file(tmp_path / "first.csv", ["verify a", "verify b", "verify c"], 1)
+    second = write_source_file(tmp_path / "second.csv", ["verify d", "verify e", "verify f"], 1)
+
+    with pytest.raises(ValueError):
+        load_combined([first, second])
+    with pytest.raises(ValueError):
+        load_combined(first)
+
+
+def test_source_files_are_read_as_subject_and_body_only(tmp_path):
+    path = write_source_file(tmp_path / "source.csv", ["verify a", "verify b", "verify c"], 1)
+
+    text = load_combined([path, write_source_file(tmp_path / "other.csv", ["notes a", "notes b", "notes c"], 0)])["text"]
+
+    assert text.str.contains("http://example.test/", regex=False).all()  # links are kept
+    assert not text.str.contains("sender|reader@example.test|Aug 2008").any()
+
+
+def test_recommended_training_data_is_the_source_files_plus_the_llm_emails():
+    names = [path.rsplit("/", 1)[-1] for path in RECOMMENDED_DATA]
+
+    assert "phishing_email.csv" not in names  # the combined file is pre-cleaned and carries sender and date
+    assert {"CEAS_08.csv", "Enron.csv", "Ling.csv", "Nazario.csv", "Nigerian_Fraud.csv", "SpamAssasin.csv"} <= set(names)
+    assert "llm_external.csv" in names

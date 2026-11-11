@@ -4,8 +4,8 @@ The problem on LLM mail is legitimate emails being marked as phishing. For each
 of those the script pulls the TF-IDF terms that pushed the score toward
 phishing and counts them up, so the words doing the damage are easy to see.
 
-    python -m scripts.error_analysis --data data/llm_external.csv \
-        --train-data data/phishing_email.csv
+    python -m scripts.error_analysis --data data/llm/llm_external.csv \
+        --train-data data/naser/phishing_email.csv
 """
 
 import argparse

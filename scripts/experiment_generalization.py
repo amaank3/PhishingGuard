@@ -12,8 +12,8 @@ this to score the subhajournal set, a conventional human-email dataset, as a
 point of comparison to the LLM set.
 
     python -m scripts.experiment_generalization \
-        --corpus data/phishing_email.csv --llm data/llm_external.csv \
-        --external subhajournal=data/Phishing_Email.csv
+        --corpus data/naser/phishing_email.csv --llm data/llm/llm_external.csv \
+        --external subhajournal=data/subhajournal/Phishing_Email.csv
 """
 
 import argparse
@@ -101,8 +101,8 @@ def _print_table(report):
 
 def main():
     parser = argparse.ArgumentParser(description="Generalization experiment: corpus-only vs mixed training")
-    parser.add_argument("--corpus", default="data/phishing_email.csv")
-    parser.add_argument("--llm", default="data/llm_external.csv")
+    parser.add_argument("--corpus", default="data/naser/phishing_email.csv")
+    parser.add_argument("--llm", default="data/llm/llm_external.csv")
     parser.add_argument("--models", nargs="+", default=["baseline"], choices=sorted(MODEL_BUILDERS))
     parser.add_argument("--external", nargs="*", default=[], metavar="NAME=PATH",
                         help="Extra external test sets, scored by both models.")

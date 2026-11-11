@@ -12,7 +12,7 @@ External datasets can be added with --external NAME=PATH, which is how
 subhajournal gets its own in-distribution number alongside the bundle sources.
 
     python -m scripts.experiment_within_dataset \
-        --external subhajournal=data/Phishing_Email.csv
+        --external subhajournal=data/subhajournal/Phishing_Email.csv
 """
 
 import argparse
@@ -69,10 +69,10 @@ def _print_table(results):
 
 def main():
     parser = argparse.ArgumentParser(description="In-distribution 80/20 test per source")
-    parser.add_argument("--data-dir", default="data")
+    parser.add_argument("--data-dir", default="data/naser")
     parser.add_argument("--sources", nargs="+", default=SOURCES)
     parser.add_argument("--external", nargs="*", default=[], metavar="NAME=PATH",
-                        help="Extra datasets outside data-dir, e.g. subhajournal=data/Phishing_Email.csv")
+                        help="Extra datasets outside data-dir, e.g. subhajournal=data/subhajournal/Phishing_Email.csv")
     parser.add_argument("--output", default="reports/experiments/within_dataset.json")
     args = parser.parse_args()
 

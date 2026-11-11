@@ -5,9 +5,26 @@ from pathlib import Path
 import joblib
 import pandas as pd
 
-from phishguard.data import load_emails, split_emails
+from phishguard.data import check_both_classes, load_emails, split_emails
 from phishguard.evaluation import evaluate_model, save_report
 from phishguard.model import make_model
+
+
+# What the model is trained on unless --data says otherwise: the six source
+# files of the naser corpus, read as subject and body, plus the LLM-written
+# emails. The combined file phishing_email.csv is left out on purpose. Its text
+# was cleaned before it was published (common words and punctuation removed)
+# and has the sender, recipient and date merged in, so it does not look like
+# the email a person pastes into the app.
+RECOMMENDED_DATA = (
+    "data/naser/CEAS_08.csv",
+    "data/naser/Enron.csv",
+    "data/naser/Ling.csv",
+    "data/naser/Nazario.csv",
+    "data/naser/Nigerian_Fraud.csv",
+    "data/naser/SpamAssasin.csv",
+    "data/llm/llm_external.csv",
+)
 
 
 def load_combined(data_paths, text_column=None, label_column=None):
@@ -16,15 +33,21 @@ def load_combined(data_paths, text_column=None, label_column=None):
     Takes a single path or a list. With more than one source, the rows are
     combined, any text with conflicting labels across sources is dropped, and
     duplicate texts are removed, the same cleaning load_emails does per file.
+    One file may hold a single kind of email (Nazario and Nigerian_Fraud are
+    phishing only); both kinds are required of the files taken together.
     """
     if isinstance(data_paths, (str, Path)):
         data_paths = [data_paths]
-    frames = [load_emails(p, text_column=text_column, label_column=label_column) for p in data_paths]
+    frames = [
+        load_emails(p, text_column=text_column, label_column=label_column, require_both_classes=False)
+        for p in data_paths
+    ]
     emails = pd.concat(frames, ignore_index=True)
     if len(frames) > 1:
         conflicts = emails.groupby("text")["label"].nunique()
         emails = emails[~emails["text"].isin(set(conflicts[conflicts > 1].index))]
         emails = emails.drop_duplicates(subset="text").reset_index(drop=True)
+    check_both_classes(emails)
     return emails
 
 
@@ -57,8 +80,9 @@ def train(data_path, output_dir="models", reports_dir="reports", text_column=Non
 
 def main():
     parser = argparse.ArgumentParser(description="Train PhishingGuard on labeled email data")
-    parser.add_argument("--data", required=True, nargs="+",
-                        help="One or more labeled CSVs; multiple are merged before training.")
+    parser.add_argument("--data", nargs="+", default=list(RECOMMENDED_DATA),
+                        help="One or more labeled CSVs; multiple are merged before training. "
+                             "Default: the six naser source files plus the LLM emails.")
     parser.add_argument("--text-column")
     parser.add_argument("--label-column")
     parser.add_argument("--models-dir", default="models")
