@@ -1,0 +1,24 @@
+PhishingGuard
+Copyright 2026 Theodore Fenn, Christian Worthen, Amaan Khan
+
+This software is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-party data
+----------------
+
+PhishingGuard does not include any email data. Its download command fetches
+the "Phishing Email Dataset" published on Kaggle by Naser Abdullah Alam:
+
+    https://www.kaggle.com/datasets/naserabdullahalam/phishing-email-dataset
+
+That dataset is not covered by the Apache License. It is licensed separately
+under Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0):
+
+    https://creativecommons.org/licenses/by-sa/4.0/
+
+The dataset authors ask that work using it cite:
+
+    Al-Subaiey, A., Al-Thani, M., Alam, N. A., Antora, K. F., Khandakar, A.,
+    & Zaman, S. A. U. (2024, May 19). Novel Interpretable and Robust Web-based
+    AI Platform for Phishing Email Detection. arXiv.
+    https://arxiv.org/abs/2405.11619

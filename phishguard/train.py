@@ -3,31 +3,33 @@ import json
 from pathlib import Path
 
 import joblib
-from sklearn.model_selection import train_test_split
 
-from phishguard.data import load_emails
+from phishguard.data import load_emails, split_emails
 from phishguard.evaluation import evaluate_model, save_report
 from phishguard.model import make_model
 
 
 def train(data_path, output_dir="models", reports_dir="reports", text_column=None, label_column=None):
     emails = load_emails(data_path, text_column=text_column, label_column=label_column)
-    train_texts, test_texts, train_labels, test_labels = train_test_split(
-        emails["text"],
-        emails["label"],
-        test_size=0.2,
-        stratify=emails["label"],
-        random_state=42,
-    )
+    train_emails, test_emails = split_emails(emails)
     model = make_model()
-    model.fit(train_texts, train_labels)
+    model.fit(train_emails["text"], train_emails["label"])
 
     results, matrix = evaluate_model(
-        model, test_texts, test_labels, emails, len(train_texts), data_path
+        model, test_emails["text"], test_emails["label"], emails, len(train_emails), data_path
     )
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     joblib.dump(model, output_dir / "baseline.joblib")
+    # Records which file the model learned from, so the dataset explorer can
+    # tell training emails apart from held-out test emails.
+    training_info = {
+        "source_file": str(Path(data_path).resolve()),
+        "text_column": text_column,
+        "label_column": label_column,
+        "unique_emails": len(emails),
+    }
+    (output_dir / "baseline.json").write_text(json.dumps(training_info, indent=2) + "\n", encoding="utf-8")
     save_report(results, matrix, reports_dir)
     return results
 

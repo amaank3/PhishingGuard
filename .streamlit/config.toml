@@ -1,0 +1,5 @@
+# The page styles in assets/styles.css assume a light background, so the
+# built-in widgets (tabs, tables, dropdowns) are pinned to match.
+[theme]
+base = "light"
+primaryColor = "#2f62d4"
