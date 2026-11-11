@@ -74,8 +74,8 @@ def build(source_dir, output_path, include_human=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--source-dir", default="data")
-    parser.add_argument("--output", default="data/llm_external.csv")
+    parser.add_argument("--source-dir", default="data/llm")
+    parser.add_argument("--output", default="data/llm/llm_external.csv")
     parser.add_argument("--include-human", action="store_true",
                         help="Also include the human-generated folder (overlaps with training data).")
     args = parser.parse_args()

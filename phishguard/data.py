@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pandas as pd
+from sklearn.model_selection import train_test_split
 
 
 TEXT_COLUMNS = (
@@ -92,6 +93,20 @@ def load_emails(path, text_column=None, label_column=None, require_both_classes=
 
     emails = emails.drop_duplicates(subset="text").reset_index(drop=True)
     emails["label"] = emails["label"].astype(int)
-    if require_both_classes and (emails["label"].nunique() != 2 or emails["label"].value_counts().min() < 3):
-        raise ValueError("At least three distinct emails per class are required.")
+    if require_both_classes:
+        check_both_classes(emails)
     return emails
+
+
+def check_both_classes(emails):
+    if emails["label"].nunique() != 2 or emails["label"].value_counts().min() < 3:
+        raise ValueError("At least three distinct emails per class are required.")
+
+
+def split_emails(emails):
+    return train_test_split(
+        emails,
+        test_size=0.2,
+        stratify=emails["label"],
+        random_state=42,
+    )

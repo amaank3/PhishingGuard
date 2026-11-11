@@ -79,7 +79,7 @@ def _print_table(results):
 
 def main():
     parser = argparse.ArgumentParser(description="Leave-one-corpus-out generalization study")
-    parser.add_argument("--data-dir", default="data")
+    parser.add_argument("--data-dir", default="data/naser")
     parser.add_argument("--sources", nargs="+", default=SOURCES)
     parser.add_argument("--output", default="reports/experiments/leave_one_out.json")
     args = parser.parse_args()

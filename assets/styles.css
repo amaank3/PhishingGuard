@@ -69,8 +69,41 @@ h1, h2, h3, p, label { font-family: Inter, -apple-system, BlinkMacSystemFont, "S
 .pg-group-title { font-weight: 750; color: #1c3156; font-size: 0.98rem; margin-top: 1.6rem; margin-bottom: 0.7rem; }
 .pg-chip { display: inline-block; background: #eef3fc; border: 1px solid #dfebfc; color: #2e528f; border-radius: 8px; font-size: 0.81rem; font-weight: 600; margin: 0 0.45rem 0.45rem 0; padding: 0.48rem 0.72rem; }
 .pg-muted { color: #7b8ba5; font-size: 0.87rem; }
-.pg-footer { color: #7e8ca4; font-size: 0.79rem; text-align: center; padding-top: 1.5rem; }
+.pg-footer { color: #7e8ca4; font-size: 0.79rem; text-align: center; padding-top: 1.5rem; line-height: 1.7; }
+[data-baseweb="tab-list"] { gap: 1.6rem; }
+[data-baseweb="tab"] p { font-size: 0.95rem; font-weight: 700; }
+.pg-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.8rem; margin-top: 0.6rem; }
+.pg-stat {
+    background: #fff;
+    border: 1px solid #e1e8f4;
+    border-radius: 16px;
+    padding: 1rem 1.1rem 0.95rem;
+    box-shadow: 0 8px 22px rgba(24, 50, 95, 0.045);
+}
+.pg-stat-name { display: flex; align-items: center; gap: 0.45rem; color: #54657f; font-size: 0.8rem; font-weight: 650; }
+.pg-code { border-radius: 6px; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.04em; padding: 0.14rem 0.4rem; }
+.pg-right { background: #e1f6ec; color: #146848; }
+.pg-wrong { background: #fce3e3; color: #a52c37; }
+.pg-stat-count { font-size: 1.7rem; font-weight: 800; color: #15294d; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; padding-top: 0.45rem; }
+.pg-stat-rate { color: #72819a; font-size: 0.8rem; }
+.pg-facts { color: #54657f; font-size: 0.88rem; margin-top: 1rem; }
+.pg-facts b { color: #1c3156; }
+.pg-email {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 340px;
+    overflow: auto;
+    background: #fff;
+    border: 1px solid #e1e8f4;
+    border-radius: 16px;
+    color: #1f3153;
+    font-size: 0.8rem;
+    line-height: 1.55;
+    margin: 0.8rem 0 0;
+    padding: 1rem 1.2rem;
+}
 @media (max-width: 640px) {
+    .pg-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .block-container { padding: 1.3rem 1rem 3rem; }
     .pg-hero { padding: 1.7rem 1.5rem; }
     .pg-result { padding: 1.4rem; }

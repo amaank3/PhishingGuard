@@ -1,0 +1,56 @@
+PhishingGuard
+Copyright 2026 Theodore Fenn, Christian Worthen, Amaan Khan
+
+This software is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-party data
+----------------
+
+PhishingGuard does not include any datasets. Its download command fetches
+three datasets from Kaggle. None of them is covered by the Apache License; each
+is licensed separately by its authors.
+
+1. "Phishing Email Dataset" by Naser Abdullah Alam, the training corpus:
+
+    https://www.kaggle.com/datasets/naserabdullahalam/phishing-email-dataset
+
+   Licensed under Creative Commons Attribution-ShareAlike 4.0 International
+   (CC BY-SA 4.0):
+
+    https://creativecommons.org/licenses/by-sa/4.0/
+
+   The dataset authors ask that work using it cite:
+
+    Al-Subaiey, A., Al-Thani, M., Alam, N. A., Antora, K. F., Khandakar, A.,
+    & Zaman, S. A. U. (2024, May 19). Novel Interpretable and Robust Web-based
+    AI Platform for Phishing Email Detection. arXiv.
+    https://arxiv.org/abs/2405.11619
+
+2. "Phishing Email Detection" by Cyber Cop (subhajournal), a second test
+   set:
+
+    https://www.kaggle.com/datasets/subhajournal/phishingemails
+
+   Licensed under the GNU Lesser General Public License 3.0:
+
+    https://www.gnu.org/licenses/lgpl-3.0.html
+
+3. "Human-LLM generated phishing-legitimate emails" by Francesco Greco, a
+   test set of LLM-written email that is also used as extra training data:
+
+    https://www.kaggle.com/datasets/francescogreco97/human-llm-generated-phishing-legitimate-emails
+
+   Licensed under Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+   International (CC BY-NC-SA 4.0), which does not allow commercial use:
+
+    https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+   The dataset was published with this paper:
+
+    Greco, F., Desolda, G., Esposito, A., & Carelli, A. (2024). David versus
+    Goliath: Can Machine Learning Detect LLM-Generated Text? A Case Study in
+    the Detection of Phishing Emails. ITASEC 2024.
+
+   The file reports/external/error_analysis.json quotes the first 200
+   characters of five emails from this dataset. Those excerpts remain under
+   CC BY-NC-SA 4.0.

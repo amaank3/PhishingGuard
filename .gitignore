@@ -2,6 +2,6 @@
 __pycache__/
 .pytest_cache/
 .DS_Store
-data/*.csv
-data/**/*.csv
+data/
 models/*.joblib
+models/*.json
