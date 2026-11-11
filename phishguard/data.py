@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pandas as pd
+from sklearn.model_selection import train_test_split
 
 
 TEXT_COLUMNS = (
@@ -52,7 +53,7 @@ def binary_label(value):
     return None
 
 
-def load_emails(path, text_column=None, label_column=None):
+def load_emails(path, text_column=None, label_column=None, require_both_classes=True):
     path = Path(path)
     if not path.is_file():
         raise FileNotFoundError(f"CSV not found: {path}")
@@ -92,6 +93,16 @@ def load_emails(path, text_column=None, label_column=None):
 
     emails = emails.drop_duplicates(subset="text").reset_index(drop=True)
     emails["label"] = emails["label"].astype(int)
-    if emails["label"].nunique() != 2 or emails["label"].value_counts().min() < 3:
+    too_few = emails["label"].nunique() != 2 or emails["label"].value_counts().min() < 3
+    if require_both_classes and too_few:
         raise ValueError("At least three distinct emails per class are required.")
     return emails
+
+
+def split_emails(emails):
+    return train_test_split(
+        emails,
+        test_size=0.2,
+        stratify=emails["label"],
+        random_state=42,
+    )

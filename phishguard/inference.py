@@ -1,4 +1,4 @@
-from phishguard.risk import risk_label
+from phishguard.risk import classification_label, risk_label
 from phishguard.signals import text_indicators, top_phishing_terms
 
 
@@ -19,7 +19,7 @@ def assess_email(model, message):
 
     probability = float(model.predict_proba([message])[0, 1])
     return {
-        "classification": "Phishing" if probability >= 0.5 else "Legitimate",
+        "classification": classification_label(probability),
         "risk": risk_label(probability),
         "probability": round(probability, 4),
         "indicators": text_indicators(message),

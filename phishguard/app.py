@@ -4,6 +4,7 @@ from textwrap import dedent
 import sys
 
 import joblib
+import pandas as pd
 import streamlit as st
 
 
@@ -11,7 +12,15 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from phishguard.explore import OUTCOMES, RISK_BANDS, outcome_summary, risk_summary, score_dataset, training_info
 from phishguard.inference import assess_email, combine_email
+
+
+TABLE_ROWS = 500
+EMAIL_CHARACTERS = 10000
+TRUE_LABELS = {0: "Legitimate", 1: "Spam or phishing"}
+RATE_OF = {"TP": "of spam", "FN": "of spam", "FP": "of legitimate", "TN": "of legitimate"}
+SCOPES = {"Held-out test emails": "Test", "Training emails": "Train", "All emails": None}
 
 
 st.set_page_config(
@@ -30,69 +39,241 @@ st.markdown("""
     <div class="pg-title">Know before<br>you click.</div>
     <p class="pg-description">Paste an email to check for phishing patterns, see a risk estimate, and understand which signals influenced the result.</p>
 </section>
-<div class="pg-section">
-    <div class="pg-section-title">Analyze an email</div>
-    <div class="pg-section-sub">Add a subject and message below to get started.</div>
-</div>
 """, unsafe_allow_html=True)
 
 
 @st.cache_resource
 def load_model(path, modified_ns):
+    # joblib files can run code when loaded. This one is written by
+    # phishguard-train on this machine; never load a model file from elsewhere.
     return joblib.load(path)
+
+
+@st.cache_resource(show_spinner=False, max_entries=3)
+def load_scored(data_path, data_modified_ns, path, modified_ns):
+    return score_dataset(load_model(path, modified_ns), data_path, training_info(path))
+
+
+def section(title, subtitle):
+    return f"""
+<div class="pg-section">
+    <div class="pg-section-title">{title}</div>
+    <div class="pg-section-sub">{subtitle}</div>
+</div>
+"""
+
+
+def percent(value):
+    return "n/a" if value is None else f"{value:.1%}"
+
+
+def result_card(result, heading="Analysis result", facts=""):
+    risk = result["risk"]
+    probability = result["probability"]
+    indicator_markup = "".join(f'<span class="pg-chip">{escape(term)}</span>' for term in result["indicators"])
+    term_markup = "".join(f'<span class="pg-chip">{escape(term)}</span>' for term in result["top_phishing_terms"])
+    if not indicator_markup:
+        indicator_markup = '<span class="pg-muted">No predefined text signals detected.</span>'
+    if not term_markup:
+        term_markup = '<span class="pg-muted">No strong positive terms identified.</span>'
+    if facts:
+        facts = f'<div class="pg-facts">{facts}</div>'
+
+    return dedent(f"""
+    <section class="pg-result">
+        <div class="pg-result-header">
+            <div>
+                <div class="pg-result-label">{heading}</div>
+                <div class="pg-decision">{escape(result['classification'])}</div>
+            </div>
+            <span class="pg-risk pg-{risk.lower()}">{risk} risk</span>
+        </div>{facts}
+        <div class="pg-score">
+            <span class="pg-number">{probability * 100:.1f}%</span>
+            <span class="pg-number-label">estimated phishing probability</span>
+        </div>
+        <div class="pg-track"><div class="pg-bar" style="width: {probability * 100:.1f}%"></div></div>
+        <div class="pg-note">Risk bands are provisional; the model score is not calibrated.</div>
+        <div class="pg-group-title">Detected indicators</div>
+        <div>{indicator_markup}</div>
+        <div class="pg-group-title">Influential terms</div>
+        <div>{term_markup}</div>
+    </section>
+    """)
+
+
+def outcome_tiles(summary):
+    tiles = []
+    for code, name in OUTCOMES.items():
+        kind = "right" if code in ("TP", "TN") else "wrong"
+        tiles.append(
+            f'<div class="pg-stat">'
+            f'<div class="pg-stat-name"><span class="pg-code pg-{kind}">{code}</span>{name}</div>'
+            f'<div class="pg-stat-count">{summary["counts"][code]:,}</div>'
+            f'<div class="pg-stat-rate">{percent(summary["rates"][code])} {RATE_OF[code]}</div>'
+            f'</div>'
+        )
+    return f'<div class="pg-stats">{"".join(tiles)}</div>'
+
+
+def analyze_email(model):
+    st.markdown(section("Analyze an email", "Add a subject and message below to get started."), unsafe_allow_html=True)
+
+    with st.form("email_analysis", clear_on_submit=False):
+        subject = st.text_input("Email subject", placeholder="e.g. Urgent: account verification required")
+        body = st.text_area("Email body", height=220, placeholder="Paste the email message here...")
+        submitted = st.form_submit_button("Analyze email  →", use_container_width=True, type="primary")
+
+    if submitted:
+        message = combine_email(subject, body)
+        if not message:
+            st.warning("Enter a subject or email body to continue.")
+        else:
+            st.markdown(result_card(assess_email(model, message)), unsafe_allow_html=True)
+
+
+def explore_dataset(model, model_path):
+    st.markdown(
+        section("Explore a dataset", "Run the model over a downloaded dataset and see how every email was classified."),
+        unsafe_allow_html=True,
+    )
+
+    files = sorted((ROOT / "data").glob("*.csv"))
+    if not files:
+        st.info("No datasets found in the data folder. Download them from the project folder first.")
+        st.code("uv run phishguard-download", language="bash")
+        return
+
+    info = training_info(model_path)
+    trained_on = Path(info["source_file"]) if info else None
+
+    def describe(path):
+        return f"{path.name}  (the model was trained on this file)" if path.resolve() == trained_on else path.name
+
+    chosen = st.selectbox("Dataset", files, index=None, format_func=describe, placeholder="Choose a dataset to score")
+    if chosen is None:
+        return
+
+    with st.spinner(f"Scoring every email in {chosen.name}..."):
+        try:
+            scored = load_scored(str(chosen), chosen.stat().st_mtime_ns, str(model_path), model_path.stat().st_mtime_ns)
+        except ValueError as error:
+            st.error(f"Could not read {chosen.name}: {error}")
+            return
+
+    if (scored["split"] == "Unknown").all():
+        scope = "All emails"
+        if trained_on is None:
+            st.caption("This model has no training record, so the app cannot tell which emails it learned from. Retrain it to separate held-out test emails from training emails.")
+        else:
+            st.caption(
+                f"The model was trained on {trained_on.name}, not this file, so the app cannot tell which of these "
+                "emails it saw during training. If the two files share emails, the results below will look better "
+                "than they would on new mail."
+            )
+    else:
+        scope = st.radio("Emails to include", list(SCOPES), horizontal=True)
+        if SCOPES[scope]:
+            scored = scored[scored["split"] == SCOPES[scope]]
+        st.caption("Held-out test emails were never used for training, so they give the honest measure. Training emails are the ones the model learned from.")
+
+    summary = outcome_summary(scored)
+    st.markdown(outcome_tiles(summary), unsafe_allow_html=True)
+    st.markdown(
+        f'<div class="pg-note">{len(scored):,} emails &nbsp;•&nbsp; Accuracy {percent(summary["accuracy"])} &nbsp;•&nbsp; '
+        f'Precision {percent(summary["precision"])} &nbsp;•&nbsp; Recall {percent(summary["recall"])} &nbsp;•&nbsp; '
+        f'F1 {percent(summary["f1"])}</div>',
+        unsafe_allow_html=True,
+    )
+
+    st.markdown('<div class="pg-group-title">Risk bands</div>', unsafe_allow_html=True)
+    st.dataframe(
+        risk_summary(scored),
+        hide_index=True,
+        column_config={"Spam share": st.column_config.NumberColumn(format="%.1f%%")},
+    )
+
+    st.markdown('<div class="pg-group-title">Emails</div>', unsafe_allow_html=True)
+    left, right = st.columns(2)
+    outcome = left.selectbox(
+        "Outcome", [None, *OUTCOMES],
+        format_func=lambda code: "All outcomes" if code is None else f"{code} · {OUTCOMES[code]}",
+    )
+    risk = right.selectbox(
+        "Risk band", [None, *RISK_BANDS],
+        format_func=lambda band: "All risk bands" if band is None else band,
+    )
+
+    matches = scored
+    if outcome:
+        matches = matches[matches["outcome"] == outcome]
+    if risk:
+        matches = matches[matches["risk"] == risk]
+    if matches.empty:
+        st.info("No emails match these filters.")
+        return
+
+    shown = matches.sort_values("probability", ascending=False).head(TABLE_ROWS)
+    table = pd.DataFrame({
+        "Outcome": shown["outcome"],
+        "Verdict": shown["classification"],
+        "Risk": shown["risk"],
+        "Score": shown["probability"] * 100,
+        "True label": shown["label"].map(TRUE_LABELS),
+        "Used for": shown["split"],
+        "Email": shown["text"].str.slice(0, 160).str.replace(r"\s+", " ", regex=True),
+    })
+    if (shown["split"] == "Unknown").all():
+        table = table.drop(columns="Used for")
+
+    selection = st.dataframe(
+        table,
+        hide_index=True,
+        on_select="rerun",
+        selection_mode="single-row",
+        # A new key per filter combination clears the selected row when the list changes.
+        key=f"emails|{chosen.name}|{scope}|{outcome}|{risk}",
+        column_config={"Score": st.column_config.NumberColumn(format="%.1f%%")},
+    )
+    if len(matches) > len(shown):
+        st.caption(f"Showing the {len(shown):,} highest-scoring of {len(matches):,} matching emails. Select a row to read the email.")
+    else:
+        st.caption(f"{len(matches):,} matching emails, highest score first. Select a row to read the email.")
+
+    rows = selection.selection.rows
+    if not rows:
+        return
+
+    email = shown.iloc[rows[0]]
+    facts = f'True label: <b>{TRUE_LABELS[email["label"]]}</b> &nbsp;•&nbsp; Outcome: <b>{email["outcome"]}</b> ({OUTCOMES[email["outcome"]]})'
+    if email["split"] != "Unknown":
+        facts += f' &nbsp;•&nbsp; {"Held-out test email" if email["split"] == "Test" else "Training email"}'
+    st.markdown(result_card(assess_email(model, email["text"]), "Selected email", facts), unsafe_allow_html=True)
+
+    text = email["text"]
+    # st.html plus escape() shows the email as inert text: st.markdown would turn
+    # anything link-shaped inside a phishing email into a live link.
+    st.html(f'<pre class="pg-email">{escape(text[:EMAIL_CHARACTERS])}</pre>')
+    if len(text) > EMAIL_CHARACTERS:
+        st.caption(f"Showing the first {EMAIL_CHARACTERS:,} of {len(text):,} characters.")
 
 
 model_path = ROOT / "models" / "baseline.joblib"
 if not model_path.is_file():
     st.error("No trained model found. Run the training command from the project folder first.")
-    st.code("python -m phishguard.train --data data/phishing_email.csv", language="bash")
+    st.code("uv run phishguard-train --data data/phishing_email.csv", language="bash")
     st.stop()
 
 model = load_model(str(model_path), model_path.stat().st_mtime_ns)
 
-with st.form("email_analysis", clear_on_submit=False):
-    subject = st.text_input("Email subject", placeholder="e.g. Urgent: account verification required")
-    body = st.text_area("Email body", height=220, placeholder="Paste the email message here...")
-    submitted = st.form_submit_button("Analyze email  →", use_container_width=True, type="primary")
+analyze_tab, explore_tab = st.tabs(["Analyze an email", "Explore a dataset"])
+with analyze_tab:
+    analyze_email(model)
+with explore_tab:
+    explore_dataset(model, model_path)
 
-if submitted:
-    message = combine_email(subject, body)
-    if not message:
-        st.warning("Enter a subject or email body to continue.")
-    else:
-        result = assess_email(model, message)
-        risk = result["risk"]
-        probability = result["probability"]
-        indicators = result["indicators"]
-        terms = result["top_phishing_terms"]
-
-        indicator_markup = "".join(f'<span class="pg-chip">{escape(term)}</span>' for term in indicators)
-        term_markup = "".join(f'<span class="pg-chip">{escape(term)}</span>' for term in terms)
-        if not indicator_markup:
-            indicator_markup = '<span class="pg-muted">No predefined text signals detected.</span>'
-        if not term_markup:
-            term_markup = '<span class="pg-muted">No strong positive terms identified.</span>'
-
-        st.markdown(dedent(f"""
-        <section class="pg-result">
-            <div class="pg-result-header">
-                <div>
-                    <div class="pg-result-label">Analysis result</div>
-                    <div class="pg-decision">{escape(result['classification'])}</div>
-                </div>
-                <span class="pg-risk pg-{risk.lower()}">{risk} risk</span>
-            </div>
-            <div class="pg-score">
-                <span class="pg-number">{probability * 100:.1f}%</span>
-                <span class="pg-number-label">estimated phishing probability</span>
-            </div>
-            <div class="pg-track"><div class="pg-bar" style="width: {probability * 100:.1f}%"></div></div>
-            <div class="pg-note">Risk bands are provisional; the model score is not calibrated.</div>
-            <div class="pg-group-title">Detected indicators</div>
-            <div>{indicator_markup}</div>
-            <div class="pg-group-title">Influential terms</div>
-            <div>{term_markup}</div>
-        </section>
-        """), unsafe_allow_html=True)
-
-st.markdown('<div class="pg-footer">TF-IDF &nbsp; • &nbsp; Logistic regression &nbsp; • &nbsp; CS 410</div>', unsafe_allow_html=True)
+st.markdown(
+    '<div class="pg-footer">TF-IDF &nbsp; • &nbsp; Logistic regression &nbsp; • &nbsp; CS 410<br>'
+    'Downloaded datasets: Phishing Email Dataset (Kaggle), CC BY-SA 4.0</div>',
+    unsafe_allow_html=True,
+)
