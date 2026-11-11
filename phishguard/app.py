@@ -45,7 +45,7 @@ def load_model(path, modified_ns):
 model_path = ROOT / "models" / "baseline.joblib"
 if not model_path.is_file():
     st.error("No trained model found. Run the training command from the project folder first.")
-    st.code("python -m phishguard.train --data data/phishing_email.csv", language="bash")
+    st.code("python -m phishguard.train --data data/phishing_email.csv data/llm_external.csv", language="bash")
     st.stop()
 
 model = load_model(str(model_path), model_path.stat().st_mtime_ns)

@@ -34,3 +34,19 @@ def test_deduplication(tmp_path):
 def test_missing_data(tmp_path):
     with pytest.raises(FileNotFoundError):
         load_emails(tmp_path / "missing.csv")
+
+
+def test_single_class_requires_opt_in(tmp_path):
+    path = tmp_path / "phish_only.csv"
+    pd.DataFrame({
+        "Email Text": ["phish a", "phish b", "phish c"],
+        "Email Type": ["Phishing Email"] * 3,
+    }).to_csv(path, index=False)
+
+    # Default rejects a single-class file...
+    with pytest.raises(ValueError):
+        load_emails(path)
+    # ...but a test corpus can opt in.
+    loaded = load_emails(path, require_both_classes=False)
+    assert len(loaded) == 3
+    assert set(loaded["label"]) == {1}

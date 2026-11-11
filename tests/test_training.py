@@ -2,7 +2,7 @@ import json
 
 import pandas as pd
 
-from phishguard.train import train
+from phishguard.train import load_combined, train
 
 
 def test_training_outputs(tmp_path):
@@ -24,3 +24,22 @@ def test_training_outputs(tmp_path):
     assert (tmp_path / "reports" / "confusion_matrix.png").is_file()
     loaded = json.loads((tmp_path / "reports" / "metrics.json").read_text())
     assert "f1_phishing" in loaded
+
+
+def test_load_combined_merges_and_dedups(tmp_path):
+    def write(name, texts, types):
+        path = tmp_path / name
+        pd.DataFrame({"Email Text": texts, "Email Type": types}).to_csv(path, index=False)
+        return path
+
+    first = write("a.csv",
+                  ["safe a", "safe b", "safe c", "phish a", "phish b", "phish c"],
+                  ["Safe"] * 3 + ["Phishing Email"] * 3)
+    # "safe a" is a duplicate across files; the rest are new.
+    second = write("b.csv",
+                   ["safe a", "safe d", "safe e", "phish d", "phish e", "phish f"],
+                   ["Safe"] * 3 + ["Phishing Email"] * 3)
+
+    combined = load_combined([first, second])
+    assert len(combined) == 11  # 12 rows minus the one duplicate text
+    assert combined["text"].is_unique

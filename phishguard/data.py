@@ -52,7 +52,7 @@ def binary_label(value):
     return None
 
 
-def load_emails(path, text_column=None, label_column=None):
+def load_emails(path, text_column=None, label_column=None, require_both_classes=True):
     path = Path(path)
     if not path.is_file():
         raise FileNotFoundError(f"CSV not found: {path}")
@@ -92,6 +92,6 @@ def load_emails(path, text_column=None, label_column=None):
 
     emails = emails.drop_duplicates(subset="text").reset_index(drop=True)
     emails["label"] = emails["label"].astype(int)
-    if emails["label"].nunique() != 2 or emails["label"].value_counts().min() < 3:
+    if require_both_classes and (emails["label"].nunique() != 2 or emails["label"].value_counts().min() < 3):
         raise ValueError("At least three distinct emails per class are required.")
     return emails
