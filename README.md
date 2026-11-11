@@ -13,6 +13,35 @@ We are planning to explore these data sets:
 
 -- https://textdata.org/submissions/6aab5524a8567d79c2f64e51
 
+# Setup and training
+
+```bash
+pip install -r requirements.txt
+
+# Datasets are not committed. Download them into data/ with the Kaggle CLI.
+kaggle datasets download -d naserabdullahalam/phishing-email-dataset -p data/ --unzip
+kaggle datasets download -d francescogreco97/human-llm-generated-phishing-legitimate-emails -p data/ --unzip
+python -m scripts.prep_llm_dataset        # writes data/llm_external.csv
+
+# Train on the original corpus plus the LLM emails. Training on both keeps the
+# model from flagging normal LLM-written mail. --data takes one or more CSVs.
+python -m phishguard.train --data data/phishing_email.csv data/llm_external.csv
+
+# Check a single email from the command line, or start the web app.
+python -m phishguard.predict --text "Verify your password now at http://example.test"
+streamlit run phishguard/app.py
+```
+
+The first download (naserabdullahalam) is itself a merge of six older phishing
+corpora. It unpacks into the combined `phishing_email.csv` used for training and
+the six individual source files (`CEAS_08.csv`, `Enron.csv`, `Ling.csv`,
+`Nazario.csv`, `Nigerian_Fraud.csv`, `SpamAssasin.csv`) used by the leave-one-out
+comparison further down. The second download (francescogreco97) is the
+LLM-written set that `scripts.prep_llm_dataset` turns into `data/llm_external.csv`.
+
+Training on the corpus by itself still works (`--data data/phishing_email.csv`),
+but that model flags a lot of normal LLM-written mail as phishing. See below.
+
 # Cross-dataset generalization
 
 The TF-IDF and logistic regression baseline scores very high on a held-out
