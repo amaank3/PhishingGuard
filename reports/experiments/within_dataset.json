@@ -1,0 +1,47 @@
+{
+  "CEAS_08": {
+    "train_rows": 31316,
+    "test_rows": 7829,
+    "accuracy": 0.9969,
+    "precision_phishing": 0.9979,
+    "recall_phishing": 0.9966,
+    "f1_phishing": 0.9973,
+    "roc_auc": 0.9999
+  },
+  "Enron": {
+    "train_rows": 23796,
+    "test_rows": 5949,
+    "accuracy": 0.9881,
+    "precision_phishing": 0.9785,
+    "recall_phishing": 0.9964,
+    "f1_phishing": 0.9874,
+    "roc_auc": 0.9985
+  },
+  "Ling": {
+    "train_rows": 2287,
+    "test_rows": 572,
+    "accuracy": 0.9913,
+    "precision_phishing": 0.9677,
+    "recall_phishing": 0.9783,
+    "f1_phishing": 0.973,
+    "roc_auc": 0.9998
+  },
+  "SpamAssasin": {
+    "train_rows": 4647,
+    "test_rows": 1162,
+    "accuracy": 0.9845,
+    "precision_phishing": 0.9711,
+    "recall_phishing": 0.9767,
+    "f1_phishing": 0.9739,
+    "roc_auc": 0.9958
+  },
+  "subhajournal": {
+    "train_rows": 14016,
+    "test_rows": 3505,
+    "accuracy": 0.9817,
+    "precision_phishing": 0.9712,
+    "recall_phishing": 0.9801,
+    "f1_phishing": 0.9757,
+    "roc_auc": 0.9977
+  }
+}

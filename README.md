@@ -1,9 +1,15 @@
 # PhishingGuard
 
-We are planning to explore these data sets:
+A phishing email detector built on TF-IDF and logistic regression, with a focus
+on how well it holds up on email it was not trained on.
 
--- https://www.kaggle.com/datasets/naserabdullahalam/phishing-email-dataset
--- https://www.kaggle.com/datasets/subhajournal/phishingemails
+Datasets (not committed, download steps below):
+
+- naserabdullahalam/phishing-email-dataset — the training corpus
+- subhajournal/phishingemails — a separate human-email dataset, used as an
+  independent test set
+- francescogreco97/human-llm-generated-phishing-legitimate-emails — LLM-written
+  emails, used as a second independent test set
 
 # Project Proposal
 
@@ -20,6 +26,7 @@ pip install -r requirements.txt
 
 # Datasets are not committed. Download them into data/ with the Kaggle CLI.
 kaggle datasets download -d naserabdullahalam/phishing-email-dataset -p data/ --unzip
+kaggle datasets download -d subhajournal/phishingemails -p data/ --unzip
 kaggle datasets download -d francescogreco97/human-llm-generated-phishing-legitimate-emails -p data/ --unzip
 python -m scripts.prep_llm_dataset        # writes data/llm_external.csv
 
@@ -71,6 +78,20 @@ model with extra word, character and signal features
 data but does not close the gap by itself. For this task the training data
 matters more than the features.
 
+## A conventional dataset transfers fine: subhajournal
+
+To tell whether the drop is about LLM text or just about any new dataset, the
+baseline is also scored on subhajournal, a separate human-email set we agreed on
+at the start. A provenance check (`python -m scripts.check_overlap --data
+data/Phishing_Email.csv`) finds only 8 of its 17,521 emails also appear in the
+training data, so it is effectively independent.
+
+The baseline gets about 0.96 accuracy and 0.995 AUC on subhajournal, close to
+its own test split. So the model transfers fine to conventional independent
+email, and the collapse to 0.54 is specific to LLM-written mail, not new data in
+general. Adding the LLM emails to training costs a little here (subhajournal
+slips to about 0.94), a reasonable trade for fixing the LLM case.
+
 ## Leave-one-out across the source datasets
 
 The training set is built from six separate sources.
@@ -91,3 +112,28 @@ The model carries over well in some cases and poorly in others. It misses about
 38% of Nazario phishing it never trained on and drops to 0.84 accuracy on Enron,
 so how well it does depends a lot on how close the new source is to what it
 trained on.
+
+## In-distribution check: 80/20 within each source
+
+Leave-one-out mixes two things: how hard a source is on its own, and how
+different it is from the others. To separate them, each dataset is also split
+80/20 and the model is trained and tested on that same dataset
+(`scripts/experiment_within_dataset.py`). Only datasets with both classes are
+included; Nazario and Nigerian_Fraud are phishing only, so a classifier can't be
+trained on them alone.
+
+| Dataset | In-source 80/20 accuracy | Transfer accuracy (unseen) |
+|---|---|---|
+| CEAS_08 | 1.00 | 0.92 |
+| Enron | 0.99 | 0.84 |
+| Ling | 0.99 | 0.96 |
+| SpamAssasin | 0.98 | 0.92 |
+| subhajournal | 0.98 | 0.96 |
+
+For the four bundle sources the transfer number is leave-one-out (train on the
+other five sources). For subhajournal, which isn't part of the bundle, it's the
+external test from above (train on the naser corpus, test on subhajournal). Every
+dataset is easy on its own terms, around 0.98 to 1.00, so the lower transfer
+numbers are mostly distribution shift rather than hard data. Enron is the
+clearest: 0.99 trained on itself, 0.84 when it has to transfer in from the other
+sources.
