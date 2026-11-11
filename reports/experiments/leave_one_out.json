@@ -1,0 +1,62 @@
+{
+  "CEAS_08": {
+    "test_rows": 39145,
+    "test_legit": 17312,
+    "test_phishing": 21833,
+    "accuracy": 0.9195,
+    "recall_phishing": 0.9441,
+    "precision_phishing": 0.9143,
+    "f1_phishing": 0.929,
+    "roc_auc": 0.9657,
+    "train_rows": 43296
+  },
+  "Enron": {
+    "test_rows": 29745,
+    "test_legit": 15791,
+    "test_phishing": 13954,
+    "accuracy": 0.8408,
+    "recall_phishing": 0.8689,
+    "precision_phishing": 0.8068,
+    "f1_phishing": 0.8367,
+    "roc_auc": 0.9277,
+    "train_rows": 52696
+  },
+  "Ling": {
+    "test_rows": 2859,
+    "test_legit": 2401,
+    "test_phishing": 458,
+    "accuracy": 0.9633,
+    "recall_phishing": 0.9061,
+    "precision_phishing": 0.87,
+    "f1_phishing": 0.8877,
+    "roc_auc": 0.9875,
+    "train_rows": 79582
+  },
+  "Nazario": {
+    "test_rows": 1564,
+    "test_legit": 0,
+    "test_phishing": 1564,
+    "accuracy": 0.6196,
+    "recall_phishing": 0.6196,
+    "train_rows": 80877
+  },
+  "Nigerian_Fraud": {
+    "test_rows": 3319,
+    "test_legit": 0,
+    "test_phishing": 3319,
+    "accuracy": 0.9943,
+    "recall_phishing": 0.9943,
+    "train_rows": 79122
+  },
+  "SpamAssasin": {
+    "test_rows": 5809,
+    "test_legit": 4091,
+    "test_phishing": 1718,
+    "accuracy": 0.9165,
+    "recall_phishing": 0.9569,
+    "precision_phishing": 0.8,
+    "f1_phishing": 0.8715,
+    "roc_auc": 0.9872,
+    "train_rows": 76632
+  }
+}

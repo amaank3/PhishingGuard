@@ -33,3 +33,32 @@ LLM emails, almost all of it from marking legitimate LLM-written emails as
 phishing. Error analysis (`python -m scripts.error_analysis`) shows the false
 positives come from everyday polite wording like "dear", "best", "kindly" and
 "please click" that happened to line up with phishing in the training data.
+
+Two fixes were tested with `scripts/experiment_generalization.py`. Mixing about
+1,000 LLM emails into training raises LLM accuracy from 0.54 to 0.96 (AUC 0.70
+to 0.99) and leaves the original numbers alone, so that is the one that works. A
+model with extra word, character and signal features
+(`phishguard.features.make_robust_model`) does a little better on the original
+data but does not close the gap by itself. For this task the training data
+matters more than the features.
+
+## Leave-one-out across the source datasets
+
+The training set is built from six separate sources.
+`scripts/experiment_leave_one_out.py` trains on five of them and tests on the
+sixth, rotating through each one, to see how well the model carries over to a
+source it has not seen.
+
+| Held-out source | Accuracy | Phishing recall | ROC-AUC |
+|---|---|---|---|
+| Nigerian_Fraud | 0.99 | 0.99 | n/a (phishing only) |
+| Ling | 0.96 | 0.91 | 0.99 |
+| CEAS_08 | 0.92 | 0.94 | 0.97 |
+| SpamAssasin | 0.92 | 0.96 | 0.99 |
+| Enron | 0.84 | 0.87 | 0.93 |
+| Nazario | 0.62 | 0.62 | n/a (phishing only) |
+
+The model carries over well in some cases and poorly in others. It misses about
+38% of Nazario phishing it never trained on and drops to 0.84 accuracy on Enron,
+so how well it does depends a lot on how close the new source is to what it
+trained on.

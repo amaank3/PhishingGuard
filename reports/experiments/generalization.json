@@ -1,0 +1,79 @@
+{
+  "seed": 42,
+  "sizes": {
+    "corpus_train": 65661,
+    "corpus_test": 16416,
+    "llm_train": 999,
+    "llm_holdout": 999
+  },
+  "results": {
+    "baseline": {
+      "corpus_only": {
+        "llm_holdout": {
+          "accuracy": 0.5365,
+          "precision_phishing": 0.5202,
+          "recall_phishing": 0.954,
+          "f1_phishing": 0.6733,
+          "roc_auc": 0.7024
+        },
+        "corpus_test": {
+          "accuracy": 0.9882,
+          "precision_phishing": 0.986,
+          "recall_phishing": 0.9915,
+          "f1_phishing": 0.9887,
+          "roc_auc": 0.999
+        }
+      },
+      "mixed": {
+        "llm_holdout": {
+          "accuracy": 0.963,
+          "precision_phishing": 0.9677,
+          "recall_phishing": 0.958,
+          "f1_phishing": 0.9628,
+          "roc_auc": 0.9946
+        },
+        "corpus_test": {
+          "accuracy": 0.9883,
+          "precision_phishing": 0.986,
+          "recall_phishing": 0.9917,
+          "f1_phishing": 0.9888,
+          "roc_auc": 0.999
+        }
+      }
+    },
+    "robust": {
+      "corpus_only": {
+        "llm_holdout": {
+          "accuracy": 0.5235,
+          "precision_phishing": 0.5127,
+          "recall_phishing": 0.972,
+          "f1_phishing": 0.6713,
+          "roc_auc": 0.7141
+        },
+        "corpus_test": {
+          "accuracy": 0.9915,
+          "precision_phishing": 0.99,
+          "recall_phishing": 0.9938,
+          "f1_phishing": 0.9919,
+          "roc_auc": 0.9994
+        }
+      },
+      "mixed": {
+        "llm_holdout": {
+          "accuracy": 0.962,
+          "precision_phishing": 0.9565,
+          "recall_phishing": 0.968,
+          "f1_phishing": 0.9622,
+          "roc_auc": 0.995
+        },
+        "corpus_test": {
+          "accuracy": 0.9903,
+          "precision_phishing": 0.9887,
+          "recall_phishing": 0.9926,
+          "f1_phishing": 0.9907,
+          "roc_auc": 0.9994
+        }
+      }
+    }
+  }
+}
