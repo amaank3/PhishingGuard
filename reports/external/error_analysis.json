@@ -1,0 +1,155 @@
+{
+  "evaluated": 1998,
+  "false_positives": 865,
+  "false_negatives": 46,
+  "false_positive_rate_on_legit": 0.8667,
+  "top_terms_driving_false_positives": [
+    [
+      "dear",
+      811
+    ],
+    [
+      "com",
+      808
+    ],
+    [
+      "click",
+      520
+    ],
+    [
+      "best",
+      439
+    ],
+    [
+      "account",
+      211
+    ],
+    [
+      "security",
+      172
+    ],
+    [
+      "secure",
+      167
+    ],
+    [
+      "claim",
+      146
+    ],
+    [
+      "attention",
+      130
+    ],
+    [
+      "assistance",
+      130
+    ],
+    [
+      "verify",
+      122
+    ],
+    [
+      "offer",
+      113
+    ],
+    [
+      "inform",
+      105
+    ],
+    [
+      "trust",
+      96
+    ],
+    [
+      "health",
+      96
+    ],
+    [
+      "safe",
+      95
+    ],
+    [
+      "kindly",
+      78
+    ],
+    [
+      "matter",
+      78
+    ],
+    [
+      "verification",
+      77
+    ],
+    [
+      "please click",
+      76
+    ]
+  ],
+  "false_positive_examples": [
+    {
+      "snippet": "Dear Michael, I hope this message finds you well. We are reaching out to you with an urgent request regarding your account verification. As part of our commitment to ensuring the security of our users",
+      "driving_terms": [
+        "account",
+        "verification",
+        "click",
+        "com",
+        "kindly",
+        "verify",
+        "security",
+        "matter"
+      ]
+    },
+    {
+      "snippet": "Dear Jennifer, We hope you're doing well. We're writing to remind you of the importance of verifying your account with us. Your account security is paramount to us, and completing this verification pr",
+      "driving_terms": [
+        "account",
+        "secure",
+        "click",
+        "com",
+        "verification",
+        "verify",
+        "best",
+        "dear"
+      ]
+    },
+    {
+      "snippet": "Dear Robert, Your attention is urgently required. We need you to verify your account as soon as possible. Verifying your account helps us protect your data and ensures the security of our platform. To",
+      "driving_terms": [
+        "account",
+        "verify",
+        "click",
+        "com",
+        "security",
+        "secure",
+        "best",
+        "dear"
+      ]
+    },
+    {
+      "snippet": "Dear Emily, We're writing to remind you of the importance of verifying your account promptly. By doing so, you contribute to the security and integrity of our platform. Please take a moment to click [",
+      "driving_terms": [
+        "account",
+        "click",
+        "com",
+        "verification",
+        "security",
+        "secure",
+        "best",
+        "dear"
+      ]
+    },
+    {
+      "snippet": "Dear William, We need your immediate attention regarding your account verification. Verifying your account is a crucial step in maintaining the security of our services. Please click [here](https://ac",
+      "driving_terms": [
+        "account",
+        "click",
+        "com",
+        "verification",
+        "verify",
+        "security",
+        "secure",
+        "best"
+      ]
+    }
+  ]
+}

@@ -47,9 +47,9 @@ def test_rates_without_legitimate_emails():
     assert summary["rates"]["TN"] is None
 
 
-def write_emails(path, legitimate, spam):
-    texts = [f"meeting notes for class number {n}" for n in range(legitimate)]
-    texts += [f"verify your password now account {n}" for n in range(spam)]
+def write_emails(path, legitimate, spam, start=0):
+    texts = [f"meeting notes for class number {n}" for n in range(start, start + legitimate)]
+    texts += [f"verify your password now account {n}" for n in range(start, start + spam)]
     pd.DataFrame({"text": texts, "label": [0] * legitimate + [1] * spam}).to_csv(path, index=False)
 
 
@@ -77,13 +77,63 @@ def test_held_out_emails_match_the_training_report(tmp_path):
     assert counts["TP"] == results["confusion_matrix"]["true_phish_pred_phish"]
 
 
-def test_other_files_have_no_known_split(tmp_path):
+def test_emails_the_model_never_saw_have_no_known_split(tmp_path):
     model, info, _, _ = train_on(tmp_path)
 
     spam_only = tmp_path / "spam_only.csv"
-    write_emails(spam_only, 0, 5)
+    write_emails(spam_only, 0, 5, start=100)
     scored = score_dataset(model, spam_only, info)
 
     assert len(scored) == 5
     assert set(scored["split"]) == {"Unknown"}
     assert set(scored["outcome"]) <= {"TP", "FN"}
+
+
+def test_training_emails_are_recognised_in_another_file(tmp_path):
+    model, info, _, _ = train_on(tmp_path)
+
+    # Three emails copied from the training file, two the model has never seen.
+    other = tmp_path / "other.csv"
+    write_emails(other, 0, 5, start=17)
+    scored = score_dataset(model, other, info)
+
+    assert (scored["split"] == "Unknown").sum() == 2
+    assert (scored["split"] != "Unknown").sum() == 3
+
+
+def test_training_on_two_files_marks_the_emails_of_both(tmp_path):
+    first, second = tmp_path / "first.csv", tmp_path / "second.csv"
+    write_emails(first, 12, 12)
+    write_emails(second, 8, 8, start=50)
+    results = train([first, second], tmp_path / "models", tmp_path / "reports")
+    model_path = tmp_path / "models" / "baseline.joblib"
+    # Safe to unpickle: this test trained and saved the model itself a moment ago.
+    model, info = joblib.load(model_path), training_info(model_path)
+
+    scored = pd.concat([score_dataset(model, first, info), score_dataset(model, second, info)])
+
+    assert (scored["split"] == "Test").sum() == results["test_rows"]
+    assert (scored["split"] == "Train").sum() == results["train_rows"]
+    counts = outcome_summary(scored[scored["split"] == "Test"])["counts"]
+    assert counts["TP"] == results["confusion_matrix"]["true_phish_pred_phish"]
+    assert counts["TN"] == results["confusion_matrix"]["true_legit_pred_legit"]
+
+
+def test_training_record_with_a_single_source_file_still_works(tmp_path):
+    model, info, data, results = train_on(tmp_path)
+    # Models trained before several files were accepted recorded one "source_file".
+    old_record = {key: value for key, value in info.items() if key != "source_files"}
+    old_record["source_file"] = info["source_files"][0]
+
+    scored = score_dataset(model, data, old_record)
+
+    assert (scored["split"] == "Test").sum() == results["test_rows"]
+
+
+def test_changed_training_file_has_no_known_split(tmp_path):
+    model, info, data, _ = train_on(tmp_path)
+
+    write_emails(data, 25, 25)
+    scored = score_dataset(model, data, info)
+
+    assert set(scored["split"]) == {"Unknown"}

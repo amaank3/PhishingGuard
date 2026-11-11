@@ -1,10 +1,13 @@
 import json
+from functools import lru_cache
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from phishguard.data import load_emails, split_emails
 from phishguard.risk import classification_label, risk_label
+from phishguard.train import load_combined
 
 
 OUTCOMES = {
@@ -21,6 +24,50 @@ def training_info(model_path):
     if not path.is_file():
         return None
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def training_files(info):
+    """The CSV files the model was trained on, according to its training record."""
+    if not info:
+        return []
+    # Records written before training accepted several files hold one "source_file".
+    files = info.get("source_files") or [info.get("source_file")]
+    return [Path(file) for file in files if file]
+
+
+def text_hashes(texts):
+    return pd.util.hash_pandas_object(texts, index=False).to_numpy()
+
+
+@lru_cache(maxsize=1)
+def _split_hashes(files, modified, text_column, label_column, unique_emails):
+    try:
+        emails = load_combined(list(files), text_column, label_column)
+    except ValueError:
+        return None
+    # The split is only reproducible if the files still hold the emails they held at training time.
+    if len(emails) != unique_emails:
+        return None
+    train_emails, test_emails = split_emails(emails)
+    return text_hashes(train_emails["text"]), text_hashes(test_emails["text"])
+
+
+def training_split(info):
+    """Redo the training split and return hashes of the training texts and the held-out texts.
+
+    Returns None when the split cannot be redone: there is no training record,
+    a training file is missing, or the files have changed since training.
+    """
+    files = training_files(info)
+    if not files or not all(file.is_file() for file in files):
+        return None
+    return _split_hashes(
+        tuple(str(file) for file in files),
+        tuple(file.stat().st_mtime_ns for file in files),
+        info.get("text_column"),
+        info.get("label_column"),
+        info.get("unique_emails"),
+    )
 
 
 def score_emails(model, emails, split=None):
@@ -40,19 +87,26 @@ def score_emails(model, emails, split=None):
 
 
 def score_dataset(model, data_path, info=None):
+    """Score every email in a CSV and mark the ones the model saw in training.
+
+    An email is matched to the training data by its exact text. It stays
+    "Unknown" when it was not in the training data, or was there in another form.
+    """
     data_path = Path(data_path).resolve()
-    trained_here = bool(info) and Path(info["source_file"]) == data_path
-    if trained_here:
-        emails = load_emails(data_path, info.get("text_column"), info.get("label_column"))
+    if data_path in training_files(info):
+        # Read a training file the way training read it, so its emails match.
+        emails = load_emails(data_path, info.get("text_column"), info.get("label_column"), require_both_classes=False)
     else:
         emails = load_emails(data_path, require_both_classes=False)
 
     split = None
-    # The split is only reproducible if the file still holds the emails it held at training time.
-    if trained_here and len(emails) == info.get("unique_emails"):
-        _, test_emails = split_emails(emails)
-        split = pd.Series("Train", index=emails.index)
-        split[test_emails.index] = "Test"
+    hashes = training_split(info)
+    if hashes is not None:
+        train_hashes, test_hashes = hashes
+        email_hashes = text_hashes(emails["text"])
+        split = pd.Series("Unknown", index=emails.index)
+        split[np.isin(email_hashes, train_hashes)] = "Train"
+        split[np.isin(email_hashes, test_hashes)] = "Test"
     return score_emails(model, emails, split)
 
 

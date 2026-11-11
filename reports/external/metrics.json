@@ -1,0 +1,22 @@
+{
+  "source_file": "data/llm_external.csv",
+  "note": "Cross-dataset generalization: model trained on a different corpus.",
+  "unique_emails_after_cleaning": 1998,
+  "test_rows": 1998,
+  "class_counts": {
+    "legitimate": 998,
+    "phishing_or_spam": 1000
+  },
+  "accuracy": 0.544,
+  "precision_phishing": 0.5245,
+  "recall_phishing": 0.954,
+  "f1_phishing": 0.6768,
+  "roc_auc": 0.6953,
+  "confusion_matrix": {
+    "true_legit_pred_legit": 133,
+    "true_legit_pred_phish": 865,
+    "true_phish_pred_legit": 46,
+    "true_phish_pred_phish": 954
+  },
+  "overlap_with_training_removed": 0
+}

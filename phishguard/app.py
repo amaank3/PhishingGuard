@@ -12,7 +12,9 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from phishguard.explore import OUTCOMES, RISK_BANDS, outcome_summary, risk_summary, score_dataset, training_info
+from phishguard.explore import (
+    OUTCOMES, RISK_BANDS, outcome_summary, risk_summary, score_dataset, training_files, training_info,
+)
 from phishguard.inference import assess_email, combine_email
 
 
@@ -20,7 +22,12 @@ TABLE_ROWS = 500
 EMAIL_CHARACTERS = 10000
 TRUE_LABELS = {0: "Legitimate", 1: "Spam or phishing"}
 RATE_OF = {"TP": "of spam", "FN": "of spam", "FP": "of legitimate", "TN": "of legitimate"}
-SCOPES = {"Held-out test emails": "Test", "Training emails": "Train", "All emails": None}
+SCOPES = {
+    "Held-out test emails": "Test",
+    "Training emails": "Train",
+    "Emails not in the training data": "Unknown",
+    "All emails": None,
+}
 
 
 st.set_page_config(
@@ -145,10 +152,10 @@ def explore_dataset(model, model_path):
         return
 
     info = training_info(model_path)
-    trained_on = Path(info["source_file"]) if info else None
+    trained_on = training_files(info)
 
     def describe(path):
-        return f"{path.name}  (the model was trained on this file)" if path.resolve() == trained_on else path.name
+        return f"{path.name}  (the model was trained on this file)" if path.resolve() in trained_on else path.name
 
     chosen = st.selectbox("Dataset", files, index=None, format_func=describe, placeholder="Choose a dataset to score")
     if chosen is None:
@@ -161,21 +168,29 @@ def explore_dataset(model, model_path):
             st.error(f"Could not read {chosen.name}: {error}")
             return
 
-    if (scored["split"] == "Unknown").all():
+    used_for = set(scored["split"])
+    if used_for == {"Unknown"}:
         scope = "All emails"
-        if trained_on is None:
+        if not trained_on:
             st.caption("This model has no training record, so the app cannot tell which emails it learned from. Retrain it to separate held-out test emails from training emails.")
         else:
+            names = " and ".join(path.name for path in trained_on)
             st.caption(
-                f"The model was trained on {trained_on.name}, not this file, so the app cannot tell which of these "
-                "emails it saw during training. If the two files share emails, the results below will look better "
-                "than they would on new mail."
+                f"The app could not match these emails to the ones the model was trained on ({names}), so it cannot "
+                "tell which of them the model saw during training. If this file shares emails with the training "
+                "data, the results below will look better than they would on new mail."
             )
     else:
-        scope = st.radio("Emails to include", list(SCOPES), horizontal=True)
+        options = [name for name, code in SCOPES.items() if code is None or code in used_for]
+        # Open on the held-out emails of a training file, and on the unmatched emails of any other file.
+        first = "Held-out test emails" if chosen.resolve() in trained_on else "Emails not in the training data"
+        scope = st.radio("Emails to include", options, index=options.index(first) if first in options else 0, horizontal=True)
         if SCOPES[scope]:
             scored = scored[scored["split"] == SCOPES[scope]]
-        st.caption("Held-out test emails were never used for training, so they give the honest measure. Training emails are the ones the model learned from.")
+        note = "Held-out test emails were never used for training, so they give the honest measure. Training emails are the ones the model learned from."
+        if "Unknown" in used_for:
+            note += " Emails are matched to the training data by their exact text."
+        st.caption(note)
 
     summary = outcome_summary(scored)
     st.markdown(outcome_tiles(summary), unsafe_allow_html=True)
@@ -261,7 +276,7 @@ def explore_dataset(model, model_path):
 model_path = ROOT / "models" / "baseline.joblib"
 if not model_path.is_file():
     st.error("No trained model found. Run the training command from the project folder first.")
-    st.code("uv run phishguard-train --data data/phishing_email.csv", language="bash")
+    st.code("uv run phishguard-train --data data/phishing_email.csv data/llm_external.csv", language="bash")
     st.stop()
 
 model = load_model(str(model_path), model_path.stat().st_mtime_ns)
