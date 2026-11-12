@@ -1,0 +1,27 @@
+{
+  "train_rows": 67551,
+  "test_rows": 16888,
+  "results": {
+    "logistic_regression": {
+      "accuracy": 0.9895,
+      "precision_phishing": 0.989,
+      "recall_phishing": 0.9908,
+      "f1_phishing": 0.9899,
+      "roc_auc": 0.9992
+    },
+    "naive_bayes": {
+      "accuracy": 0.9654,
+      "precision_phishing": 0.9836,
+      "recall_phishing": 0.9491,
+      "f1_phishing": 0.966,
+      "roc_auc": 0.9968
+    },
+    "linear_svm": {
+      "accuracy": 0.994,
+      "precision_phishing": 0.9925,
+      "recall_phishing": 0.9959,
+      "f1_phishing": 0.9942,
+      "roc_auc": 0.9997
+    }
+  }
+}

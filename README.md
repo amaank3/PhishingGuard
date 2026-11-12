@@ -239,6 +239,27 @@ around 0.98 to 1.00, so the lower transfer numbers are mostly distribution shift
 rather than hard data. Enron is the clearest: 0.99 trained on itself, 0.84 when
 it has to transfer in from the other sources.
 
+# Comparing classifiers
+
+The proposal said we would compare more than one classification approach.
+`scripts/experiment_models.py` trains three classifiers on the same TF-IDF
+features and the same 80/20 split, so the classifier is the only thing that
+changes.
+
+| Model | Accuracy | Precision | Recall | F1 | ROC-AUC |
+|---|---|---|---|---|---|
+| Linear SVM | 0.994 | 0.993 | 0.996 | 0.994 | 1.000 |
+| Logistic regression | 0.990 | 0.989 | 0.991 | 0.990 | 0.999 |
+| Naive Bayes | 0.965 | 0.984 | 0.949 | 0.966 | 0.997 |
+
+All three do well on in-distribution email. The linear SVM is slightly ahead of
+logistic regression and naive Bayes trails on recall. Logistic regression stays
+the shipped model anyway, because the app needs a probability for every email.
+The Low, Medium and High risk bands are probability thresholds, and the verdict
+comes from the same score. A linear SVM returns a decision score rather than a
+probability, so using it would mean calibrating it first for a gap of about half
+a point, which is not worth it here.
+
 # Data and Attribution
 
 This repository contains no datasets. The download command fetches three datasets from Kaggle. Each keeps its own license, and none is covered by this project's license.
