@@ -3,7 +3,6 @@ from pathlib import Path
 from textwrap import dedent
 import sys
 
-import joblib
 import pandas as pd
 import streamlit as st
 
@@ -15,7 +14,9 @@ if str(ROOT) not in sys.path:
 from phishguard.explore import (
     OUTCOMES, RISK_BANDS, outcome_summary, risk_summary, score_dataset, training_files, training_info,
 )
+from phishguard.artifacts import load_local_model
 from phishguard.inference import assess_email, combine_email
+from phishguard.text import MAX_EMAIL_CHARACTERS
 
 
 TABLE_ROWS = 500
@@ -25,7 +26,7 @@ RATE_OF = {"TP": "of spam", "FN": "of spam", "FP": "of legitimate", "TN": "of le
 SCOPES = {
     "Held-out test emails": "Test",
     "Training emails": "Train",
-    "No exact match in the training data": "Unknown",
+    "No known training match": "Unknown",
     "All emails": None,
 }
 
@@ -51,9 +52,8 @@ st.markdown("""
 
 @st.cache_resource
 def load_model(path, modified_ns):
-    # joblib files can run code when loaded. This one is written by
-    # phishguard-train on this machine; never load a model file from elsewhere.
-    return joblib.load(path)
+    # Only load trusted local artifacts: joblib deserialization can execute code.
+    return load_local_model(path)
 
 
 @st.cache_resource(show_spinner=False, max_entries=3)
@@ -75,6 +75,8 @@ def percent(value):
 
 
 def result_card(result, heading="Analysis result", facts=""):
+    calibration_note = ("Sigmoid calibration fitted on separate internal data; reliability on unfamiliar email is not guaranteed."
+                        if result.get("calibrated") else "Risk bands are provisional; the model score is not calibrated.")
     risk = result["risk"]
     probability = result["probability"]
     indicator_markup = "".join(f'<span class="pg-chip">{escape(term)}</span>' for term in result["indicators"])
@@ -82,7 +84,7 @@ def result_card(result, heading="Analysis result", facts=""):
     if not indicator_markup:
         indicator_markup = '<span class="pg-muted">No predefined text signals detected.</span>'
     if not term_markup:
-        term_markup = '<span class="pg-muted">No strong positive terms identified.</span>'
+        term_markup = '<span class="pg-muted">Feature contributions unavailable for this model, or no positive terms identified.</span>'
     if facts:
         facts = f'<div class="pg-facts">{facts}</div>'
 
@@ -91,19 +93,19 @@ def result_card(result, heading="Analysis result", facts=""):
         <div class="pg-result-header">
             <div>
                 <div class="pg-result-label">{heading}</div>
-                <div class="pg-decision">{escape(result['classification'])}</div>
+                <div class="pg-decision">{escape('Suspicious' if result['classification'] == 'Phishing' else result['classification'])}</div>
             </div>
             <span class="pg-risk pg-{risk.lower()}">{risk} risk</span>
         </div>{facts}
         <div class="pg-score">
             <span class="pg-number">{probability * 100:.1f}%</span>
-            <span class="pg-number-label">estimated phishing probability</span>
+            <span class="pg-number-label">model risk score</span>
         </div>
         <div class="pg-track"><div class="pg-bar" style="width: {probability * 100:.1f}%"></div></div>
-        <div class="pg-note">Risk bands are provisional; the model score is not calibrated.</div>
-        <div class="pg-group-title">Detected indicators</div>
+        <div class="pg-note">{calibration_note}</div>
+        <div class="pg-group-title">Text indicators (handcrafted rules)</div>
         <div>{indicator_markup}</div>
-        <div class="pg-group-title">Influential terms</div>
+        <div class="pg-group-title">Base-model features pushing toward suspicious</div>
         <div>{term_markup}</div>
     </section>
     """)
@@ -123,20 +125,32 @@ def outcome_tiles(summary):
     return f'<div class="pg-stats">{"".join(tiles)}</div>'
 
 
+def clear_email_inputs():
+    st.session_state["email_subject"] = ""
+    st.session_state["email_body"] = ""
+
+
 def analyze_email(model):
     st.markdown(section("Analyze an email", "Add a subject and message below to get started."), unsafe_allow_html=True)
 
     with st.form("email_analysis", clear_on_submit=False):
-        subject = st.text_input("Email subject", placeholder="e.g. Urgent: account verification required")
-        body = st.text_area("Email body", height=220, placeholder="Paste the email message here...")
-        submitted = st.form_submit_button("Analyze email  →", use_container_width=True, type="primary")
+        subject = st.text_input("Email subject", key="email_subject", max_chars=1000, placeholder="e.g. Urgent: account verification required")
+        body = st.text_area("Email body", key="email_body", max_chars=MAX_EMAIL_CHARACTERS - 1012, height=220, placeholder="Paste the email message here...")
+        analyze_column, clear_column = st.columns([3, 1])
+        with analyze_column:
+            submitted = st.form_submit_button("Analyze email  →", use_container_width=True, type="primary")
+        with clear_column:
+            st.form_submit_button("Clear", on_click=clear_email_inputs, use_container_width=True)
 
     if submitted:
         message = combine_email(subject, body)
         if not message:
             st.warning("Enter a subject or email body to continue.")
         else:
-            st.markdown(result_card(assess_email(model, message)), unsafe_allow_html=True)
+            try:
+                st.markdown(result_card(assess_email(model, message)), unsafe_allow_html=True)
+            except ValueError as error:
+                st.warning(str(error))
 
 
 def explore_dataset(model, model_path):
@@ -187,16 +201,20 @@ def explore_dataset(model, model_path):
     else:
         options = [name for name, code in SCOPES.items() if code is None or code in used_for]
         # Open on the held-out emails of a training file, and on the unmatched emails of any other file.
-        first = "Held-out test emails" if chosen.resolve() in trained_on else "No exact match in the training data"
+        first = "Held-out test emails" if chosen.resolve() in trained_on else "No known training match"
         scope = st.radio("Emails to include", options, index=options.index(first) if first in options else 0, horizontal=True)
         if SCOPES[scope]:
             scored = scored[scored["split"] == SCOPES[scope]]
-        note = "Held-out test emails were never used for training, so they give the honest measure. Training emails are the ones the model learned from."
+        note = "Held-out emails were excluded from fitting; related templates may still make the evaluation optimistic. Training emails are the ones the model learned from."
         if "Unknown" in used_for:
-            note += " Emails are matched to the training data by their exact text, so the same email in another layout counts as no match."
+            note += " Current models match normalized content; an unmatched message is not proof of independence."
         st.caption(note)
 
+    if scope in ("All emails", "Training emails"):
+        st.warning("These results may include training examples and are descriptive, not independent test performance.")
     summary = outcome_summary(scored)
+    st.download_button("Export evaluation summary", pd.Series(summary).to_json(indent=2),
+                       file_name="evaluation_summary.json", mime="application/json")
     st.markdown(outcome_tiles(summary), unsafe_allow_html=True)
     st.markdown(
         f'<div class="pg-note">{len(scored):,} emails &nbsp;•&nbsp; Accuracy {percent(summary["accuracy"])} &nbsp;•&nbsp; '
@@ -277,13 +295,20 @@ def explore_dataset(model, model_path):
         st.caption(f"Showing the first {EMAIL_CHARACTERS:,} of {len(text):,} characters.")
 
 
-model_path = ROOT / "models" / "baseline.joblib"
+model_path = ROOT / "models" / "selected.joblib"
+if not model_path.is_file():
+    model_path = ROOT / "models" / "baseline.joblib"
 if not model_path.is_file():
     st.error("No trained model found. Run the training command from the project folder first.")
     st.code("uv run phishguard-train", language="bash")
     st.stop()
 
-model = load_model(str(model_path), model_path.stat().st_mtime_ns)
+try:
+    model = load_model(str(model_path), model_path.stat().st_mtime_ns)
+except (ValueError, OSError, ImportError):
+    st.error("The local model could not be loaded. Retrain it with the current environment.")
+    st.stop()
+st.caption("Research classifier: positive training labels include phishing, fraud and spam. Predictions can be wrong; a Low score does not establish that an email is safe.")
 
 analyze_tab, explore_tab = st.tabs(["Analyze an email", "Explore a dataset"])
 with analyze_tab:
@@ -292,7 +317,7 @@ with explore_tab:
     explore_dataset(model, model_path)
 
 st.markdown(
-    '<div class="pg-footer">TF-IDF &nbsp; • &nbsp; Logistic regression &nbsp; • &nbsp; CS 410<br>'
+    '<div class="pg-footer">Text classification &nbsp; • &nbsp; Local inference &nbsp; • &nbsp; CS 410<br>'
     'Datasets are downloaded from Kaggle and keep their own licenses; see the README</div>',
     unsafe_allow_html=True,
 )

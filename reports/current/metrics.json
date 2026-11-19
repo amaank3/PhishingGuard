@@ -1,0 +1,106 @@
+{
+  "source_file": "data/naser/CEAS_08.csv, data/naser/Enron.csv, data/naser/Ling.csv, data/naser/Nazario.csv, data/naser/Nigerian_Fraud.csv, data/naser/SpamAssasin.csv, data/llm/llm_external.csv",
+  "note": "Metrics describe this dataset split only; positive labels can include spam and fraud.",
+  "unique_emails_after_cleaning": 83340,
+  "train_rows": 66672,
+  "test_rows": 16668,
+  "class_counts": {
+    "legitimate": 40199,
+    "phishing_or_spam": 43141
+  },
+  "test_support": {
+    "legitimate": 8040,
+    "phishing_or_spam": 8628
+  },
+  "accuracy": 0.987341,
+  "precision_phishing": 0.988055,
+  "recall_phishing": 0.987483,
+  "f1_phishing": 0.987769,
+  "macro_f1": 0.987326,
+  "false_positive_rate": 0.012811,
+  "false_negative_rate": 0.012517,
+  "roc_auc": 0.999251,
+  "pr_auc_average_precision": 0.999303,
+  "brier_score": 0.013393,
+  "ece_10_bins": 0.040762,
+  "calibration_bins": [
+    {
+      "lower": 0.0,
+      "upper": 0.1,
+      "count": 6842,
+      "mean_score": 0.02272608819508836,
+      "positive_fraction": 0.0004384682841274481
+    },
+    {
+      "lower": 0.1,
+      "upper": 0.2,
+      "count": 657,
+      "mean_score": 0.14092945647947033,
+      "positive_fraction": 0.0091324200913242
+    },
+    {
+      "lower": 0.2,
+      "upper": 0.3,
+      "count": 254,
+      "mean_score": 0.2437438543380062,
+      "positive_fraction": 0.047244094488188976
+    },
+    {
+      "lower": 0.3,
+      "upper": 0.4,
+      "count": 177,
+      "mean_score": 0.34858861683235404,
+      "positive_fraction": 0.22598870056497175
+    },
+    {
+      "lower": 0.4,
+      "upper": 0.5,
+      "count": 115,
+      "mean_score": 0.45240416614267176,
+      "positive_fraction": 0.40869565217391307
+    },
+    {
+      "lower": 0.5,
+      "upper": 0.6,
+      "count": 116,
+      "mean_score": 0.5507786264793803,
+      "positive_fraction": 0.5948275862068966
+    },
+    {
+      "lower": 0.6,
+      "upper": 0.7,
+      "count": 150,
+      "mean_score": 0.6575241140057687,
+      "positive_fraction": 0.86
+    },
+    {
+      "lower": 0.7,
+      "upper": 0.8,
+      "count": 272,
+      "mean_score": 0.7552068978080415,
+      "positive_fraction": 0.9264705882352942
+    },
+    {
+      "lower": 0.8,
+      "upper": 0.9,
+      "count": 775,
+      "mean_score": 0.8616309935970919,
+      "positive_fraction": 0.984516129032258
+    },
+    {
+      "lower": 0.9,
+      "upper": 1.0,
+      "count": 7310,
+      "mean_score": 0.9740900820719076,
+      "positive_fraction": 0.9995896032831737
+    }
+  ],
+  "inference_seconds": 5.688138,
+  "inference_ms_per_email": 0.341261,
+  "confusion_matrix": {
+    "true_legit_pred_legit": 7937,
+    "true_legit_pred_phish": 103,
+    "true_phish_pred_legit": 108,
+    "true_phish_pred_phish": 8520
+  }
+}

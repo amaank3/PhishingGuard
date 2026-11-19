@@ -21,10 +21,21 @@ def text_indicators(message):
 
 
 def top_phishing_terms(model, message, limit=5):
-    vectorizer = model.named_steps["tfidf"]
+    if hasattr(model, "calibrated_classifiers_"):
+        model = model.calibrated_classifiers_[0].estimator
+    if hasattr(model, "estimator") and not hasattr(model, "named_steps"):
+        model = model.estimator
+    if not hasattr(model, "named_steps"):
+        return []
+    vectorizer = model.named_steps.get("tfidf", model.named_steps.get("features"))
+    if vectorizer is None:
+        return []
     classifier = model.named_steps["classifier"]
-    features = vectorizer.transform([message])
+    from scipy.sparse import csr_matrix
+    features = csr_matrix(vectorizer.transform([message]))
     terms = vectorizer.get_feature_names_out()
+    if not hasattr(classifier, "coef_"):
+        return []
     weights = classifier.coef_[0]
     contributions = []
 

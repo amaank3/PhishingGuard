@@ -19,7 +19,7 @@ DATASETS = {
     },
     "subhajournal": {
         "handle": "subhajournal/phishingemails",
-        "use": "a second test set of human-written email",
+        "use": "overlap diagnostic only; mostly repackaged existing sources",
         "license": "LGPL 3.0",
         "files": ("Phishing_Email.csv",),
     },

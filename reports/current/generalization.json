@@ -1,0 +1,45 @@
+{
+  "seed": 42,
+  "sizes": {
+    "corpus_train": 65658,
+    "corpus_test": 16415,
+    "llm_train": 999,
+    "llm_holdout": 999
+  },
+  "results": {
+    "baseline": {
+      "corpus_only": {
+        "llm_holdout": {
+          "accuracy": 0.53954,
+          "precision_phishing": 0.521692,
+          "recall_phishing": 0.962,
+          "f1_phishing": 0.676512,
+          "roc_auc": 0.708782
+        },
+        "corpus_test": {
+          "accuracy": 0.989278,
+          "precision_phishing": 0.98768,
+          "recall_phishing": 0.99183,
+          "f1_phishing": 0.989751,
+          "roc_auc": 0.999008
+        }
+      },
+      "mixed": {
+        "llm_holdout": {
+          "accuracy": 0.955956,
+          "precision_phishing": 0.948819,
+          "recall_phishing": 0.964,
+          "f1_phishing": 0.956349,
+          "roc_auc": 0.992701
+        },
+        "corpus_test": {
+          "accuracy": 0.988973,
+          "precision_phishing": 0.9879,
+          "recall_phishing": 0.991013,
+          "f1_phishing": 0.989454,
+          "roc_auc": 0.998996
+        }
+      }
+    }
+  }
+}

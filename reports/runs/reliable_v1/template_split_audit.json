@@ -1,0 +1,5 @@
+{
+  "test_rows": 16668,
+  "test_rows_with_masked_template_match_in_fit": 1534,
+  "note": "Heuristic diagnostic only; normalized-content groups prevent formatting duplicates, not all related templates/campaigns."
+}

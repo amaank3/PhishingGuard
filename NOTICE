@@ -54,3 +54,21 @@ is licensed separately by its authors.
    The file reports/external/error_analysis.json quotes the first 200
    characters of five emails from this dataset. Those excerpts remain under
    CC BY-NC-SA 4.0.
+
+4. Optional external stress-test data: "Phishing validation emails dataset",
+   version 3, by Radoslav Miltchev, Dimitar Rangelov and Evgeni Genchev:
+
+    https://doi.org/10.5281/zenodo.23954793
+
+   Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0).
+   The local evaluation uses the original CSV and companion template metadata.
+   No copies of their message text are added to tracked project reports.
+
+SpaPhish v5 was researched as an optional Spanish evaluation source but was
+unavailable for download during evaluation. See docs/DATASETS.md for the
+publisher's attribution, license and availability details.
+
+The software license does not replace dataset licenses or remove restrictions
+applicable to data-derived artifacts. The recommended training corpus includes
+non-commercial licensed data; no commercial-use rights for the trained models
+are asserted here.

@@ -1,0 +1,143 @@
+{
+  "source_sha256": {
+    "data/naser/CEAS_08.csv": "22375e7d5f5a8229dbe987914ee9b3705656c590038662a7df6054629b376074",
+    "data/naser/Enron.csv": "99933d3233510cf5dc2ee7768ddc609425cb8002bf5d7691d9a7157ffa5fd318",
+    "data/naser/Ling.csv": "c133792260f18b251e9377b9cb31bef226322af6dc0d79841f61c67489929eca",
+    "data/naser/Nazario.csv": "b8fbc4158fbdfaff1ed98584c43d72e283c6352d7ade4d457d34c1d79488d184",
+    "data/naser/Nigerian_Fraud.csv": "f5d6930763cae6feeae6484131c79655a7440abbb97d6f51eab757aea4e6ab4b",
+    "data/naser/SpamAssasin.csv": "3bfe8f8abff89f69a98456be50413c2fcb20a476141116dd84ee1507b980c00e",
+    "data/llm/llm_external.csv": "1cf752fa6915a11045e729707bea3eb430913b19b6a49a03bfd5b58bf442a9da"
+  },
+  "cleaned_rows": 83340,
+  "audit": {
+    "audit": {
+      "input_rows": 83589,
+      "empty_normalized_rows": 0,
+      "conflicting_groups": 0,
+      "conflicting_rows": 0,
+      "normalized_duplicate_rows": 249,
+      "output_rows": 83340
+    },
+    "source_audits": [
+      {
+        "input_rows": 39154,
+        "empty_normalized_rows": 0,
+        "conflicting_groups": 0,
+        "conflicting_rows": 0,
+        "normalized_duplicate_rows": 400,
+        "output_rows": 38754,
+        "raw_rows": 39154,
+        "unusable_rows": 0,
+        "unrecognized_labels": {},
+        "source": "data/naser/CEAS_08.csv"
+      },
+      {
+        "input_rows": 29767,
+        "empty_normalized_rows": 0,
+        "conflicting_groups": 0,
+        "conflicting_rows": 0,
+        "normalized_duplicate_rows": 394,
+        "output_rows": 29373,
+        "raw_rows": 29767,
+        "unusable_rows": 0,
+        "unrecognized_labels": {},
+        "source": "data/naser/Enron.csv"
+      },
+      {
+        "input_rows": 2859,
+        "empty_normalized_rows": 0,
+        "conflicting_groups": 0,
+        "conflicting_rows": 0,
+        "normalized_duplicate_rows": 3,
+        "output_rows": 2856,
+        "raw_rows": 2859,
+        "unusable_rows": 0,
+        "unrecognized_labels": {},
+        "source": "data/naser/Ling.csv"
+      },
+      {
+        "input_rows": 1565,
+        "empty_normalized_rows": 0,
+        "conflicting_groups": 0,
+        "conflicting_rows": 0,
+        "normalized_duplicate_rows": 19,
+        "output_rows": 1546,
+        "raw_rows": 1565,
+        "unusable_rows": 0,
+        "unrecognized_labels": {},
+        "source": "data/naser/Nazario.csv"
+      },
+      {
+        "input_rows": 3332,
+        "empty_normalized_rows": 0,
+        "conflicting_groups": 0,
+        "conflicting_rows": 0,
+        "normalized_duplicate_rows": 69,
+        "output_rows": 3263,
+        "raw_rows": 3332,
+        "unusable_rows": 0,
+        "unrecognized_labels": {},
+        "source": "data/naser/Nigerian_Fraud.csv"
+      },
+      {
+        "input_rows": 5809,
+        "empty_normalized_rows": 0,
+        "conflicting_groups": 0,
+        "conflicting_rows": 0,
+        "normalized_duplicate_rows": 10,
+        "output_rows": 5799,
+        "raw_rows": 5809,
+        "unusable_rows": 0,
+        "unrecognized_labels": {},
+        "source": "data/naser/SpamAssasin.csv"
+      },
+      {
+        "input_rows": 2000,
+        "empty_normalized_rows": 0,
+        "conflicting_groups": 0,
+        "conflicting_rows": 0,
+        "normalized_duplicate_rows": 2,
+        "output_rows": 1998,
+        "raw_rows": 2000,
+        "unusable_rows": 0,
+        "unrecognized_labels": {},
+        "source": "data/llm/llm_external.csv"
+      }
+    ]
+  },
+  "templates": {
+    "template_like_groups": 1217,
+    "rows_in_template_like_groups": 8402,
+    "method": "Heuristic masking of URLs, email addresses and numbers; not exhaustive near-duplicate detection."
+  },
+  "overlap": {
+    "subhajournal": {
+      "candidate_rows": 17482,
+      "exact_matches": 67,
+      "normalized_or_body_matches": 15816,
+      "policy": "Full Unicode-normalized alphanumeric hashes plus subject-stripped bodies >=80 characters; near-duplicate templates not excluded.",
+      "prefix_120_matches_heuristic": 15667,
+      "prefix_note": "First 120 normalized letters/digits, with subject-stripped references. Flags truncation/template matches, not proof of identical complete messages.",
+      "templates": {
+        "template_like_groups": 115,
+        "rows_in_template_like_groups": 495,
+        "method": "Heuristic masking of URLs, email addresses and numbers; not exhaustive near-duplicate detection."
+      },
+      "source_sha256": "18ef4fff1acb8986f0ab01e83ede6025420c829656af5a377560fce17e153b97"
+    },
+    "zenodo_v3": {
+      "candidate_rows": 2000,
+      "exact_matches": 0,
+      "normalized_or_body_matches": 0,
+      "policy": "Full Unicode-normalized alphanumeric hashes plus subject-stripped bodies >=80 characters; near-duplicate templates not excluded.",
+      "prefix_120_matches_heuristic": 0,
+      "prefix_note": "First 120 normalized letters/digits, with subject-stripped references. Flags truncation/template matches, not proof of identical complete messages.",
+      "templates": {
+        "template_like_groups": 2,
+        "rows_in_template_like_groups": 9,
+        "method": "Heuristic masking of URLs, email addresses and numbers; not exhaustive near-duplicate detection."
+      },
+      "source_sha256": "d09536161bc6d0e94c98f6c9bb24c0c2898ba94bf28eed8f89367297276eb320"
+    }
+  }
+}

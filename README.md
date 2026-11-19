@@ -1,5 +1,44 @@
 # PhishingGuard
 
+## Reproducible workflow
+
+The project includes normalized-content grouping, file-hash provenance, separate model-selection/calibration steps, and an external template stress test. See [dataset decisions](docs/DATASETS.md) and [experiment results](reports/runs/reliable_v1/SUMMARY.md) for measured results and limitations. The original baseline, experiments, and historical results remain available.
+
+Run these commands from the repository root after installing `uv` (installation instructions below).
+
+```bash
+uv sync --python 3.12
+uv run phishguard-download
+uv run python -m scripts.prep_llm_dataset
+uv run python -m scripts.download_research --dataset zenodo
+uv run phishguard-train
+uv run python -m scripts.audit_data --external subhajournal=data/subhajournal/Phishing_Email.csv zenodo_v3=data/zenodo_v3/Phishing_validation_emails_v3.csv
+uv run python -m scripts.experiment_reliable --output reports/runs/my_run --external zenodo_v3=data/zenodo_v3/Phishing_validation_emails_v3.csv
+uv run python -m scripts.report_reliable --run reports/runs/my_run --install
+uv run pytest -q
+uv run phishguard-predict --text "Urgent: verify your password now"
+uv run streamlit run phishguard/app.py
+```
+
+Use a new run-directory name for each experiment; `--resume` explicitly continues an interrupted run after checking the source files and seed. The app and CLI prefer `models/selected.joblib` when installed; the baseline remains `models/baseline.joblib` and can be requested with `--model models/baseline.joblib`. Training the baseline alone does not replace an installed selected model. CLI `--file` accepts text or plain-text MIME content from `.eml`; HTML and attachments are not executed.
+
+The selection workflow uses a stratified normalized-group 60/10/10/20 fit/validation/calibration/test partition. Candidate selection uses validation and Enron as a held-out **development** source. It compares LR, NB, linear SVM, word+character, word+signals, and the combined robust model. Word/character/signals comparisons are ablations within the robust family; the original baseline's vectorizer settings differ slightly, so not every contrast isolates a single parameter. The chosen configuration is refit on fit+validation, keeping calibration and final test data separate. A separate half-calibration check chooses whether to apply sigmoid calibration; final calibration uses the entire calibration partition. Zenodo labels never select models, features, calibration, or thresholds.
+
+The original risk thresholds are preserved: Low <0.35, Medium 0.35–<0.75, High >=0.75; the binary cutoff is 0.5. These display bands are provisional and have no claimed optimal security operating point. A Medium band can occur on either side of the binary cutoff. Positive labels can mean spam, fraud, or phishing; the UI says **Suspicious**, and no score establishes that a message is safe. Model feature contributions are distinguished from handcrafted text indicators. For calibrated models, explanations describe the base classifier's features, not additive contributions to calibrated probability.
+
+New baseline reports go to `reports/current/`, leaving `reports/metrics.json` and `reports/experiments/` intact. A reliable run stores configuration, source SHA-256s, seed, sklearn version, validation and final metrics, per-source scores, error fingerprints, and model metadata. Serialized models, raw data and large split manifests stay excluded from Git. `scripts.report_reliable` generates figures/tables from measured results and checks Zenodo template metadata alignment. Inference timing includes prediction and score generation, so it is a workflow measurement rather than a pure single-call microbenchmark.
+
+For external evaluation with normalized overlap removal:
+
+```bash
+uv run python -m phishguard.evaluate --model models/selected.joblib --data data/zenodo_v3/Phishing_validation_emails_v3.csv --reports-dir reports/current/zenodo
+uv run python -m scripts.experiment_generalization --output reports/current/generalization.json
+uv run python -m scripts.experiment_leave_one_out --output reports/current/leave_one_out.json
+```
+
+When training metadata is available, external evaluation loads the recorded source files and removes normalized full-content/body matches. Without provenance it explicitly reports overlap as unverified. Prefix/template diagnostics remain important: full-content matches alone do not catch all truncated or paraphrased copies. The explorer verifies source-file SHA-256s and saved normalized split fingerprints for current models. Legacy records use their older reconstruction method; they do not provide the same content-integrity guarantee.
+
+
 A phishing email detector built on TF-IDF and logistic regression, with a focus
 on how well it holds up on email it was not trained on.
 
@@ -84,10 +123,10 @@ Training holds out 20% of the emails as a test set, prints the results, and writ
 |---|---|
 | `models/baseline.joblib` | The trained model |
 | `models/baseline.json` | A record of which files the model was trained on |
-| `reports/metrics.json` | Accuracy, precision, recall, F1, ROC AUC, and confusion matrix counts |
-| `reports/confusion_matrix.png` | The confusion matrix as a plot |
+| `reports/current/metrics.json` | Accuracy, precision, recall, F1, ROC AUC, and confusion matrix counts |
+| `reports/current/confusion_matrix.png` | The confusion matrix as a plot |
 
-Each run overwrites the files in `reports/`, which are tracked in git. To keep them, write somewhere else with `--reports-dir`.
+Baseline retraining replaces `models/baseline.*` and `reports/current/metrics.json`; use `--models-dir` and `--reports-dir` for a separate baseline run. Historical root reports are preserved.
 
 ## 5. Analyze emails
 
@@ -134,7 +173,7 @@ These commands update `pyproject.toml` and `uv.lock`. Commit both files together
 
 ![How PhishingGuard performs](reports/performance_summary.png)
 
-`uv run python -m scripts.plot_performance` redraws this image from the files in `reports/`. The sections below explain each part. The top row is the model from step 4. The lower-left panel comes from the generalization experiment, which trains on the combined file `phishing_email.csv`.
+`uv run python -m scripts.plot_performance` redraws this image from the files in `reports/`. The sections below explain each part. The top row represents the historical saved model, not a newly trained model. The lower-left panel comes from the generalization experiment, which trains on the combined file `phishing_email.csv`.
 
 # Cross-dataset generalization
 
@@ -253,12 +292,12 @@ changes.
 | Naive Bayes | 0.965 | 0.984 | 0.949 | 0.966 | 0.997 |
 
 All three do well on in-distribution email. The linear SVM is slightly ahead of
-logistic regression and naive Bayes trails on recall. Logistic regression stays
-the shipped model anyway, because the app needs a probability for every email.
+logistic regression and naive Bayes trails on recall. Logistic regression remained
+the historical shipped model because the app needed a probability for every email.
 The Low, Medium and High risk bands are probability thresholds, and the verdict
 comes from the same score. A linear SVM returns a decision score rather than a
 probability, so using it would mean calibrating it first for a gap of about half
-a point, which is not worth it here.
+a point, which the original implementation did not attempt. The new selection workflow explicitly evaluates calibration and may select a calibrated SVM.
 
 # Data and Attribution
 

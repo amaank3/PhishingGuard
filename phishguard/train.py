@@ -5,9 +5,10 @@ from pathlib import Path
 import joblib
 import pandas as pd
 
-from phishguard.data import check_both_classes, load_emails, split_emails
+from phishguard.data import check_both_classes, clean_emails, load_emails, split_emails
 from phishguard.evaluation import evaluate_model, save_report
 from phishguard.model import make_model
+from phishguard.text import file_digest, fingerprint
 
 
 # What the model is trained on unless --data says otherwise: the six source
@@ -43,15 +44,14 @@ def load_combined(data_paths, text_column=None, label_column=None):
         for p in data_paths
     ]
     emails = pd.concat(frames, ignore_index=True)
-    if len(frames) > 1:
-        conflicts = emails.groupby("text")["label"].nunique()
-        emails = emails[~emails["text"].isin(set(conflicts[conflicts > 1].index))]
-        emails = emails.drop_duplicates(subset="text").reset_index(drop=True)
+    audits = [dict(frame.attrs.get("audit", {}), source=str(path)) for frame, path in zip(frames, data_paths)]
+    emails = clean_emails(emails)
+    emails.attrs["source_audits"] = audits
     check_both_classes(emails)
     return emails
 
 
-def train(data_path, output_dir="models", reports_dir="reports", text_column=None, label_column=None):
+def train(data_path, output_dir="models", reports_dir="reports/current", text_column=None, label_column=None):
     emails = load_combined(data_path, text_column=text_column, label_column=label_column)
     train_emails, test_emails = split_emails(emails)
     model = make_model()
@@ -72,6 +72,18 @@ def train(data_path, output_dir="models", reports_dir="reports", text_column=Non
         "text_column": text_column,
         "label_column": label_column,
         "unique_emails": len(emails),
+        "schema_version": 2,
+        "model_sha256": file_digest(output_dir / "baseline.joblib"),
+        "seed": 42,
+        "split_method": "normalized-content groups, stratified 80/20",
+        "source_sha256": {str(Path(p).resolve()): file_digest(p) for p in data_paths},
+        "train_fingerprints": train_emails["text"].map(fingerprint).tolist(),
+        "test_fingerprints": test_emails["text"].map(fingerprint).tolist(),
+        "audit": emails.attrs.get("audit"),
+        "source_audits": emails.attrs.get("source_audits"),
+        "calibrated": False,
+        "label_policy": "1 = source-annotated phishing, fraud, or spam; not confirmed phishing in every source",
+
     }
     (output_dir / "baseline.json").write_text(json.dumps(training_info, indent=2) + "\n", encoding="utf-8")
     save_report(results, matrix, reports_dir)
@@ -86,7 +98,7 @@ def main():
     parser.add_argument("--text-column")
     parser.add_argument("--label-column")
     parser.add_argument("--models-dir", default="models")
-    parser.add_argument("--reports-dir", default="reports")
+    parser.add_argument("--reports-dir", default="reports/current")
     args = parser.parse_args()
 
     results = train(args.data, args.models_dir, args.reports_dir, args.text_column, args.label_column)

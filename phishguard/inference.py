@@ -2,14 +2,7 @@ from phishguard.risk import classification_label, risk_label
 from phishguard.signals import text_indicators, top_phishing_terms
 
 
-def combine_email(subject, body):
-    subject = subject.strip()
-    body = body.strip()
-    if not subject and not body:
-        return ""
-    if subject:
-        return f"Subject: {subject}\n\n{body}".strip()
-    return body
+from phishguard.text import combine_email, MAX_EMAIL_CHARACTERS
 
 
 def assess_email(model, message):
@@ -17,9 +10,13 @@ def assess_email(model, message):
     if not message:
         raise ValueError("Enter an email subject or body.")
 
+    if len(message) > MAX_EMAIL_CHARACTERS:
+        raise ValueError(f"Email exceeds the {MAX_EMAIL_CHARACTERS:,}-character limit.")
+
     probability = float(model.predict_proba([message])[0, 1])
     return {
         "classification": classification_label(probability),
+        "calibrated": hasattr(model, "calibrated_classifiers_"),
         "risk": risk_label(probability),
         "probability": round(probability, 4),
         "indicators": text_indicators(message),

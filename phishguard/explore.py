@@ -8,6 +8,7 @@ import pandas as pd
 from phishguard.data import load_emails, split_emails
 from phishguard.risk import classification_label, risk_label
 from phishguard.train import load_combined
+from phishguard.text import fingerprint, file_digest
 
 
 OUTCOMES = {
@@ -61,6 +62,11 @@ def training_split(info):
     files = training_files(info)
     if not files or not all(file.is_file() for file in files):
         return None
+    if info.get("source_sha256"):
+        if any(file_digest(p) != info["source_sha256"].get(str(p)) for p in files):
+            return None
+    if info.get("train_fingerprints") is not None:
+        return info["train_fingerprints"], info["test_fingerprints"]
     return _split_hashes(
         tuple(str(file) for file in files),
         tuple(file.stat().st_mtime_ns for file in files),
@@ -103,7 +109,8 @@ def score_dataset(model, data_path, info=None):
     hashes = training_split(info)
     if hashes is not None:
         train_hashes, test_hashes = hashes
-        email_hashes = text_hashes(emails["text"])
+        email_hashes = (emails["text"].map(fingerprint).to_numpy()
+                        if info.get("train_fingerprints") is not None else text_hashes(emails["text"]))
         split = pd.Series("Unknown", index=emails.index)
         split[np.isin(email_hashes, train_hashes)] = "Train"
         split[np.isin(email_hashes, test_hashes)] = "Test"

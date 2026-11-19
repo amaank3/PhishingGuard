@@ -23,7 +23,8 @@ from pathlib import Path
 import pandas as pd
 from sklearn.model_selection import train_test_split
 
-from phishguard.data import load_emails
+from phishguard.data import load_emails, split_emails
+from phishguard.audit import overlap_mask
 from phishguard.evaluation import evaluate_model
 from phishguard.features import make_robust_model
 from phishguard.model import make_model
@@ -43,12 +44,10 @@ def run(corpus_path, llm_path, model_names, seed=42, llm_test_size=0.5, external
     corpus = load_emails(corpus_path)
     llm = load_emails(llm_path)
     # Drop any LLM text that also appears in the corpus so the test set is unseen.
-    llm = llm[~llm["text"].isin(set(corpus["text"]))].reset_index(drop=True)
+    llm = llm[~overlap_mask(llm["text"], corpus["text"])].reset_index(drop=True)
 
-    corpus_train, corpus_test = train_test_split(
-        corpus, test_size=0.2, stratify=corpus["label"], random_state=seed)
-    llm_train, llm_holdout = train_test_split(
-        llm, test_size=llm_test_size, stratify=llm["label"], random_state=seed)
+    corpus_train, corpus_test = split_emails(corpus, test_size=0.2, seed=seed)
+    llm_train, llm_holdout = split_emails(llm, test_size=llm_test_size, seed=seed)
     mixed_train = pd.concat([corpus_train, llm_train], ignore_index=True)
 
     # Extra external test sets, with any overlap against the training data removed.
@@ -56,7 +55,7 @@ def run(corpus_path, llm_path, model_names, seed=42, llm_test_size=0.5, external
     external_sets = {}
     for name, path in (external or {}).items():
         frame = load_emails(path)
-        external_sets[name] = frame[~frame["text"].isin(seen)].reset_index(drop=True)
+        external_sets[name] = frame[~overlap_mask(frame["text"], pd.Series(list(seen)))].reset_index(drop=True)
 
     report = {
         "seed": seed,
@@ -94,7 +93,7 @@ def _print_table(report):
     for name, variants in report["results"].items():
         for training in ("corpus_only", "mixed"):
             for eval_set, m in variants[training].items():
-                row = f"{name:<12}{training:<12}{eval_set:<16}" + "".join(f"{m[k]:>12.4f}" for k in METRIC_KEYS)
+                row = f"{name:<12}{training:<12}{eval_set:<16}" + "".join(f"{m[k]:>12.4f}" if m[k] is not None else f"{'n/a':>12}" for k in METRIC_KEYS)
                 print(row)
         print()
 
