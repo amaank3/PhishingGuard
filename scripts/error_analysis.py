@@ -14,8 +14,10 @@ from collections import Counter
 from pathlib import Path
 
 import joblib
+import pandas as pd
 
 from phishguard.data import load_emails
+from phishguard.audit import overlap_mask
 from phishguard.signals import top_phishing_terms
 
 
@@ -25,7 +27,7 @@ def analyze(model_path, data_path, train_data_path=None, limit_examples=5, top_t
 
     if train_data_path:
         train_texts = set(load_emails(train_data_path)["text"])
-        emails = emails[~emails["text"].isin(train_texts)].reset_index(drop=True)
+        emails = emails[~overlap_mask(emails["text"], pd.Series(list(train_texts)))].reset_index(drop=True)
 
     probabilities = model.predict_proba(emails["text"])[:, 1]
     predictions = (probabilities >= 0.5).astype(int)

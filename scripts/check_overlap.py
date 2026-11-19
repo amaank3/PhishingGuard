@@ -39,7 +39,7 @@ def fingerprints(texts):
     """Fingerprints of each text, and of each text without its first line (the subject)."""
     found = set()
     for text in texts:
-        for candidate in (text, text.partition("\n")[2]):
+        for candidate in (text, re.sub(r"^Subject:\s*", "", text, flags=re.IGNORECASE), text.partition("\n")[2]):
             mark = fingerprint(candidate)
             if mark:
                 found.add(mark)

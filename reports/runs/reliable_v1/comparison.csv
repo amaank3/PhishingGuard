@@ -1,0 +1,13 @@
+model,evaluation,accuracy,precision_phishing,recall_phishing,f1_phishing,false_positive_rate,brier_score
+logistic_regression,validation,0.934965,0.931974,0.943208,0.937558,0.073881,0.050894
+logistic_regression,development_source,0.829296,0.802204,0.850906,0.825838,0.190306,0.12282
+naive_bayes,validation,0.898968,0.977448,0.823829,0.894088,0.020398,0.07898
+naive_bayes,development_source,0.777898,0.932623,0.574547,0.711049,0.03765,0.171033
+linear_svm,validation,0.942645,0.931982,0.959203,0.945396,0.075124,
+linear_svm,development_source,0.840812,0.79645,0.893726,0.842289,0.207184,
+word_char,validation,0.939525,0.925223,0.960825,0.942688,0.083333,0.046345
+word_char,development_source,0.83616,0.786728,0.899332,0.83927,0.22114,0.119324
+word_signals,validation,0.933765,0.932812,0.939731,0.936259,0.072637,0.052457
+word_signals,development_source,0.825382,0.801752,0.840768,0.820796,0.188575,0.126546
+robust,validation,0.940845,0.929037,0.958971,0.943766,0.078607,0.046076
+robust,development_source,0.838827,0.792198,0.896231,0.84101,0.213242,0.118331

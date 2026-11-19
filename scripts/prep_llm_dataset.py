@@ -67,7 +67,7 @@ def build(source_dir, output_path, include_human=False):
     combined = pd.concat(frames, ignore_index=True)
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    combined[["text", "label"]].to_csv(output_path, index=False)
+    combined[["text", "label", "source"]].to_csv(output_path, index=False)
     print(f"Wrote {len(combined)} rows to {output_path}")
     return combined
 

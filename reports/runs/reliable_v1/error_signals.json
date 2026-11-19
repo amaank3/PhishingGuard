@@ -1,0 +1,51 @@
+{
+  "false_positives": {
+    "indicator_counts": {
+      "Contains a link": 19,
+      "Urgency language": 3
+    },
+    "base_model_positive_feature_counts": {
+      "subject": 30,
+      "com": 15,
+      "http": 12,
+      "remove": 5,
+      "click": 5,
+      "click on": 4,
+      "the link": 4,
+      "hey": 4,
+      "following link": 3,
+      "free": 3,
+      "software": 3,
+      "man": 3,
+      "subject your": 2,
+      "email": 2,
+      "individuals": 2
+    },
+    "note": "Descriptive feature counts; do not establish causal failure explanations."
+  },
+  "false_negatives": {
+    "indicator_counts": {
+      "Contains a link": 9,
+      "Urgency language": 5,
+      "Credential request": 1
+    },
+    "base_model_positive_feature_counts": {
+      "subject": 25,
+      "http": 16,
+      "com": 15,
+      "site": 7,
+      "remove": 6,
+      "free": 6,
+      "2005": 6,
+      "life": 6,
+      "hello": 4,
+      "love": 4,
+      "blvd": 3,
+      "service": 3,
+      "man": 3,
+      "2004": 3,
+      "following link": 3
+    },
+    "note": "Descriptive feature counts; do not establish causal failure explanations."
+  }
+}

@@ -20,7 +20,8 @@ from sklearn.metrics import (
     accuracy_score, f1_score, precision_score, recall_score, roc_auc_score,
 )
 
-from phishguard.data import load_emails
+from phishguard.data import load_emails, clean_emails
+from phishguard.audit import overlap_mask
 from phishguard.model import make_model
 
 SOURCES = ["CEAS_08", "Enron", "Ling", "Nazario", "Nigerian_Fraud", "SpamAssasin"]
@@ -56,8 +57,8 @@ def run(data_dir, sources):
     for held_out in sources:
         test = loaded[held_out]
         train = pd.concat([loaded[n] for n in sources if n != held_out], ignore_index=True)
-        train = train.drop_duplicates(subset="text")
-        train = train[~train["text"].isin(set(test["text"]))].reset_index(drop=True)
+        train = clean_emails(train)
+        train = train[~overlap_mask(train["text"], test["text"])].reset_index(drop=True)
 
         model = make_model().fit(train["text"], train["label"])
         row = _metrics(model, test)

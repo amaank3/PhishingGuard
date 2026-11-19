@@ -36,7 +36,7 @@ class SignalFeatures(BaseEstimator, TransformerMixin):
         return np.array([label for _, label in SIGNALS])
 
 
-def make_robust_model(min_df=5):
+def make_robust_model(min_df=5, include_char=True, include_signals=True):
     word = TfidfVectorizer(
         ngram_range=(1, 2), max_features=50000, strip_accents="unicode",
         sublinear_tf=True, min_df=min_df,
@@ -46,7 +46,12 @@ def make_robust_model(min_df=5):
         strip_accents="unicode", sublinear_tf=True, min_df=min_df,
     )
     signals = Pipeline([("counts", SignalFeatures()), ("scale", MaxAbsScaler())])
-    features = FeatureUnion([("word", word), ("char", char), ("signals", signals)])
+    blocks = [("word", word)]
+    if include_char:
+        blocks.append(("char", char))
+    if include_signals:
+        blocks.append(("signals", signals))
+    features = FeatureUnion(blocks)
     return Pipeline([
         ("features", features),
         ("classifier", LogisticRegression(max_iter=1000, class_weight="balanced", random_state=42)),
