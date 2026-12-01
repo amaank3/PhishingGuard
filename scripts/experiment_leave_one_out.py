@@ -20,7 +20,7 @@ from sklearn.metrics import (
     accuracy_score, f1_score, precision_score, recall_score, roc_auc_score,
 )
 
-from phishguard.data import load_emails, clean_emails
+from phishguard.data import clean_emails, read_email_rows
 from phishguard.audit import overlap_mask
 from phishguard.model import make_model
 
@@ -49,13 +49,13 @@ def _metrics(model, test):
 def run(data_dir, sources):
     data_dir = Path(data_dir)
     loaded = {
-        name: load_emails(data_dir / f"{name}.csv", require_both_classes=False)
+        name: read_email_rows(data_dir / f"{name}.csv")
         for name in sources
     }
 
     results = {}
     for held_out in sources:
-        test = loaded[held_out]
+        test = clean_emails(loaded[held_out])
         train = pd.concat([loaded[n] for n in sources if n != held_out], ignore_index=True)
         train = clean_emails(train)
         train = train[~overlap_mask(train["text"], test["text"])].reset_index(drop=True)

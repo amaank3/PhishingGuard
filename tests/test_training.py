@@ -95,3 +95,29 @@ def test_recommended_training_data_is_the_source_files_plus_the_llm_emails():
     assert "phishing_email.csv" not in names  # the combined file is pre-cleaned and carries sender and date
     assert {"CEAS_08.csv", "Enron.csv", "Ling.csv", "Nazario.csv", "Nigerian_Fraud.csv", "SpamAssasin.csv"} <= set(names)
     assert "llm_external.csv" in names
+
+def test_conflicting_email_stays_excluded_across_files(tmp_path):
+    first = tmp_path / "first.csv"
+    second = tmp_path / "second.csv"
+    pd.DataFrame({
+        "text": ["Budget update", "BUDGET UPDATE!", "!!!", "unlabeled"],
+        "label": ["safe", "phishing", "safe", "unknown"],
+    }).to_csv(first, index=False)
+    controls = ["safe a", "safe b", "safe c", "phish a", "phish b", "phish c"]
+    pd.DataFrame({
+        "text": ["budget update", *controls, "SAFE A!"],
+        "label": [0, 0, 0, 0, 1, 1, 1, 0],
+    }).to_csv(second, index=False)
+
+    for paths in ([first, second], [second, first]):
+        merged = load_combined(paths)
+        assert set(merged["text"]) == set(controls)
+        assert merged.attrs["audit"]["conflicting_groups"] == 1
+        assert merged.attrs["audit"]["conflicting_rows"] == 3
+        assert merged.attrs["audit"]["normalized_duplicate_rows"] == 1
+
+        audits = {entry["source"]: entry for entry in merged.attrs["source_audits"]}
+        assert audits[str(first)]["conflicting_rows"] == 2
+        assert audits[str(first)]["empty_normalized_rows"] == 1
+        assert audits[str(first)]["unrecognized_labels"] == {"unknown": 1}
+        assert audits[str(second)]["normalized_duplicate_rows"] == 1
