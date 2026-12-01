@@ -5,7 +5,7 @@ from pathlib import Path
 import joblib
 import pandas as pd
 
-from phishguard.data import check_both_classes, clean_emails, load_emails, split_emails
+from phishguard.data import load_combined, split_emails
 from phishguard.evaluation import evaluate_model, save_report
 from phishguard.model import make_model
 from phishguard.text import file_digest, fingerprint
@@ -26,30 +26,6 @@ RECOMMENDED_DATA = (
     "data/naser/SpamAssasin.csv",
     "data/llm/llm_external.csv",
 )
-
-
-def load_combined(data_paths, text_column=None, label_column=None):
-    """Load and merge one or more labeled CSVs into a single clean frame.
-
-    Takes a single path or a list. With more than one source, the rows are
-    combined, any text with conflicting labels across sources is dropped, and
-    duplicate texts are removed, the same cleaning load_emails does per file.
-    One file may hold a single kind of email (Nazario and Nigerian_Fraud are
-    phishing only); both kinds are required of the files taken together.
-    """
-    if isinstance(data_paths, (str, Path)):
-        data_paths = [data_paths]
-    frames = [
-        load_emails(p, text_column=text_column, label_column=label_column, require_both_classes=False)
-        for p in data_paths
-    ]
-    emails = pd.concat(frames, ignore_index=True)
-    audits = [dict(frame.attrs.get("audit", {}), source=str(path)) for frame, path in zip(frames, data_paths)]
-    emails = clean_emails(emails)
-    emails.attrs["source_audits"] = audits
-    check_both_classes(emails)
-    return emails
-
 
 def train(data_path, output_dir="models", reports_dir="reports/current", text_column=None, label_column=None):
     emails = load_combined(data_path, text_column=text_column, label_column=label_column)
